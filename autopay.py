@@ -1,5 +1,5 @@
 """
-autopay.py - bill payments and standing instructions (version 4).
+autopay.py - bill payments and standing instructions (version 1.4).
 
 Bill payments (sandbox): the bank keeps a list of billers - electricity, mobile, water, gas, internet,
 insurance companies - managed by the website editor. A customer enters his consumer number; the

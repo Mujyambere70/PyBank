@@ -1,7 +1,7 @@
 """
 roles.py - what each bank worker may do in the back office.
 
-Version 4 had six fixed job roles written in this file. Version 5 keeps them only as the starting
+Version 1.4 had six fixed job roles written in this file. Version 1.5 keeps them only as the starting
 point: the roles now live in the table `job_roles`, and the administrator can
 
   * change the abilities and the name of every role, or add new roles (Back office > Staff & roles),
@@ -12,7 +12,7 @@ An administrator (staff.role = 'admin') can always do everything. Every back-off
 to one ability (ABILITY_FOR_PATH); a person without it gets "403 Forbidden". A test checks that no
 back-office address is left without an ability, except the few that every signed-in worker needs.
 
-Version 6 (abilities.py): the administrator can also
+Version 1.6 (abilities.py): the administrator can also
   * tick or untick every single ability of one person directly (no need to change his role),
   * give an ability for a limited time (for example while a colleague is on leave),
   * create NEW abilities of his own and decide which back-office pages need them,
@@ -86,7 +86,7 @@ CUSTOM = {}                          # code -> {"label", "group", "description"}
 CUSTOM_RULES = []                    # [(pattern, ability)] - page rules made by the administrator; checked first
 ABILITY_PREFIX = "x."                # codes of the administrator's own abilities start with "x."
 
-# The starting roles (version 4 roles + the counter abilities of version 5). They are copied into the
+# The starting roles (version 1.4 roles + the counter abilities of version 1.5). They are copied into the
 # table job_roles once; after that the administrator changes them there.
 _BRANCH_MANAGER_NOT = ("staff.manage", "roles.manage", "backups", "database", "data.manage", "customers.delete",
                        "openbanking.manage", "abilities.manage")
@@ -173,8 +173,8 @@ ABILITY_FOR_PATH = [
 OPEN_PATHS = {"/admin", "/admin/login", "/admin/login/verify", "/admin/logout", "/admin/profile", "/admin/lang/<code>",
               "/admin/search", "/admin/assistant", "/admin/suggest",
               "/admin/staff-photo/<sid>.jpg", "/admin/profile/photo",     # own photo and colleagues' pictures
-              "/admin/chat", "/admin/chat/confirm", "/admin/chat/history", "/admin/chat/feedback", "/admin/chat/clear",  # v6
-              "/admin/profile/activity"}                                  # v6: one's own audit lines
+              "/admin/chat", "/admin/chat/confirm", "/admin/chat/history", "/admin/chat/feedback", "/admin/chat/clear",  # 1.6
+              "/admin/profile/activity"}                                  # 1.6: one's own audit lines
 
 
 def ability_groups():
@@ -234,7 +234,7 @@ def _match(pattern, path):
 
 def ability_for(path, method="GET"):
     """The ability needed for a back-office address; None = any signed-in staff member.
-    The administrator's page rules (v6) are checked first."""
+    The administrator's page rules (1.6) are checked first."""
     for prefix, ability in list(CUSTOM_RULES) + ABILITY_FOR_PATH:
         post_only = prefix.startswith("POST:")
         p = prefix[5:] if post_only else prefix

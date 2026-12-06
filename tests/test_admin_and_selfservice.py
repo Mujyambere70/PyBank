@@ -219,7 +219,8 @@ class TestBackOffice(Base):
                 self.post(f"/admin/customers/{PRIYA}/delete")
                 self.assertTrue(self.bank.get_customer(PRIYA))
                 self.bank.close_loan(PRIYA, ln["id"], PIN)
-        self.office.manual_entry(self.me, PRIYA, "DR", self.balance(PRIYA), "Account closure payout")
+        # checked=True: the payout may be above the four-eyes limit, which is tested elsewhere
+        self.office.manual_entry(self.me, PRIYA, "DR", self.balance(PRIYA), "Account closure payout", checked=True)
         self.post(f"/admin/customers/{PRIYA}/delete")
         with self.assertRaises(BankError):
             self.bank.get_customer(PRIYA)

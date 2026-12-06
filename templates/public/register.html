@@ -79,6 +79,8 @@
         <h2><span class="step">&#128196;</span> Identity document</h2>
         <label for="id_doc">Passport or national ID card * <small class="muted">(PDF, JPG or PNG, up to 2 MB)</small></label>
         <input type="file" id="id_doc" name="id_doc" accept=".pdf,.jpg,.jpeg,.png" required>
+        <label for="selfie">A selfie <small class="muted">(optional - a photo of your face, JPG or PNG; a bank officer compares it with the photo on your ID, which makes the check faster)</small></label>
+        <input type="file" id="selfie" name="selfie" accept=".jpg,.jpeg,.png" capture="user">
         <label for="mrz">MRZ lines of the document <small class="muted">(optional - the lines with &lt;&lt;&lt; at the bottom of the photo page; typing them makes the check faster)</small></label>
         <textarea id="mrz" name="mrz" rows="3" class="mono" spellcheck="false" autocomplete="off" translate="no" maxlength="200" placeholder="P&lt;UTOERIKSSON&lt;&lt;ANNA&lt;MARIA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
 L898902C36UTO7408122F1204159ZE184226B&lt;&lt;&lt;&lt;&lt;10">{{ form.get('mrz', '') }}</textarea>

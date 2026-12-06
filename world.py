@@ -51,9 +51,9 @@ CURRENCIES = {
                 loan_min=500_000, loan_max=50_000_000, max_tx=1_000_000_000, slab=2_000_000, aml=10_000_000,
                 checker=1_000_000),
 }
-# slab:    savings interest - balance up to this amount earns the normal rate, above it the higher rate (v4)
-# aml:     a cash transaction at or above this amount is flagged for the compliance officer (v4)
-# checker: a manual entry or reversal at or above this amount needs a second staff member (v4)
+# slab:    savings interest - balance up to this amount earns the normal rate, above it the higher rate (1.4)
+# aml:     a cash transaction at or above this amount is flagged for the compliance officer (1.4)
+# checker: a manual entry or reversal at or above this amount needs a second staff member (1.4)
 DEFAULT_CURRENCY = "INR"
 
 
@@ -73,6 +73,8 @@ def currency_name(code, lang="en"):
 BRANCHES = {
     "IN": {"name": "Ambala Cantt Main Branch", "ifsc": "PYBK0001024", "swift": "PYBKINBBAMB",
            "address": "12 Mall Road, Ambala Cantt, Haryana 133001, India"},
+    "CH": {"name": "Chandigarh Sector 17 Branch", "ifsc": "PYBK0001160", "swift": "PYBKINBBCHD",      # 1.6 launch part
+           "address": "SCO 45, Sector 17-C, Chandigarh 160017, India"},
     "RU": {"name": "Krasnoyarsk International Branch", "ifsc": "PYBK0007001", "swift": "PYBKRUMMKRS",
            "address": "79 Svobodny Prospekt, Krasnoyarsk 660041, Russia"},
 }

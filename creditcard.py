@@ -1,5 +1,5 @@
 """
-creditcard.py - a credit card with a monthly bill and a minimum payment (version 6; future scope of v5).
+creditcard.py - a credit card with a monthly bill and a minimum payment (version 1.6; future scope of 1.5).
 
 The debit card spends the customer's own money. The credit card spends the bank's money up to a
 credit limit, and the customer pays it back every month:

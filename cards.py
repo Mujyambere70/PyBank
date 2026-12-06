@@ -1,5 +1,5 @@
 """
-cards.py - the customer controls his own debit card (version 4).
+cards.py - the customer controls his own debit card (version 1.4).
 
 Every main account has a debit card (only the last 4 digits are kept - PyBank never stores a full
 card number). In Net Banking -> My Card the customer can:

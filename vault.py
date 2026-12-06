@@ -1,7 +1,7 @@
 """
-vault.py - the branch vault and the notes in every cash drawer (version 6; "future scope" of version 5).
+vault.py - the branch vault and the notes in every cash drawer (version 1.6; "future scope" of version 1.5).
 
-Version 5 counted the cash in each teller's drawer, but where the cash came from was only typed in.
+Version 1.5 counted the cash in each teller's drawer, but where the cash came from was only typed in.
 Now the branch has a vault with a balance in every currency:
 
   * opening a drawer takes the opening cash out of the vault;

@@ -1,5 +1,5 @@
 """
-compliance.py - suspicious-activity flags, dormant accounts and the four-eyes rule (version 4).
+compliance.py - suspicious-activity flags, dormant accounts and the four-eyes rule (version 1.4).
 
 1. Suspicious-activity flags (anti-money-laundering, AML). After every transaction a few simple rules
    look at the account; a rule that fires opens a flag for the compliance officer:
@@ -312,7 +312,7 @@ class CheckerOffice:
                 self.audit(conn, by, "Second approval refused", p["customer_id"] or str(p["tx_id"]), reason)
             return None
         try:
-            if p["kind"].startswith("Counter"):                           # v5: counter work (teller.py)
+            if p["kind"].startswith("Counter"):                           # 1.5: counter work (teller.py)
                 op = self.run_counter_pending(maker, by, p)
                 with self._connect() as conn:
                     conn.execute("UPDATE pending_entries SET tx_ref = ? WHERE id = ?", (op["tx_ref"], pid))

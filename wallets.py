@@ -1,7 +1,7 @@
 """
-wallets.py - accounts in several currencies for one customer, and the bank's buy / sell rates (version 4).
+wallets.py - accounts in several currencies for one customer, and the bank's buy / sell rates (version 1.4).
 
-Until version 3 every customer had exactly one account. Now a customer keeps his first account
+Until version 1.3 every customer had exactly one account. Now a customer keeps his first account
 (the "main" account, with the debit card) and can open one more account in each other currency
 of the bank, up to MAX_EXTRA. Money moves between his own accounts at the bank's rate:
 

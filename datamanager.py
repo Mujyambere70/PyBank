@@ -1,5 +1,5 @@
 """
-datamanager.py - the data manager of the back office (version 5).
+datamanager.py - the data manager of the back office (version 1.5).
 
 The administrator wanted to manage every piece of data of the site from the browser. The data
 manager lists the records of the bank's tables, finds them with a search box and lets a person
@@ -12,7 +12,7 @@ What it never does - on purpose, like a real core-banking system:
   * the identity of a record: the customer ID, account number, staff ID or key stays the same.
 Every change is written in the audit log with the old and the new value.
 
-Version 6: every table of the database is in the list - the ones that may be changed and, read-only,
+Version 1.6: every table of the database is in the list - the ones that may be changed and, read-only,
 all the others (secrets and tokens hidden). Each table can be sorted by any column, read page by page,
 downloaded as a CSV file, filled from a CSV file (new records, or changes of records that exist, found
 by their key) and several records can be deleted at once.
@@ -56,7 +56,7 @@ DATA_TABLES_EDIT = {
                        "edit": ["name", "aliases", "country", "dob", "program", "active"]},
     "ob_apps": {"key": "client_id", "label": "Open banking apps", "add": False, "delete": False,
                 "edit": ["name", "company", "redirect_uri", "active"]},
-    # version 6
+    # version 1.6
     "site_texts": {"key": "key", "label": "Website texts", "add": False, "delete": False, "edit": ["value"],
                    "note": "Every short text of the website (titles, phone numbers, addresses)."},
     "site_pages": {"key": "slug", "label": "Website pages", "add": False, "delete": False,
@@ -96,7 +96,7 @@ class DataManager:
         return out
 
     def read_only_tables(self):
-        """Every other table of the bank (v6), to read and download."""
+        """Every other table of the bank (1.6), to read and download."""
         from bank import DATA_TABLES
         out = []
         with self.bank._connect() as conn:

@@ -1,5 +1,5 @@
 """
-demo_v5.py - demo content for the version 5 pages (runs once, also on an existing online database).
+demo_v5.py - demo content for the version 1.5 pages (runs once, also on an existing online database).
 
 Everything here is made up: the people, the addresses and the partner app. No real person, company
 or web address is used (".example" addresses never belong to anybody).
@@ -61,7 +61,7 @@ def seed_v5(bank, office):
                                                   "https://budget-buddy.example/callback")
         bank.give_consent(rahul, bank.ob_app(client_id), ["accounts", "transactions"])
 
-        # ---- the version 4 demo customer Kofi Mensah has a name close to one on the demo sanctions list
+        # ---- the version 1.4 demo customer Kofi Mensah has a name close to one on the demo sanctions list
         with bank._connect() as conn:
             row = conn.execute("SELECT customer_id FROM customers WHERE full_name = 'Kofi Mensah'").fetchone()
         if row:

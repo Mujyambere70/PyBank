@@ -1,5 +1,5 @@
 """
-screening.py - sanctions screening and a risk rating for every customer (version 5).
+screening.py - sanctions screening and a risk rating for every customer (version 1.5).
 
 Sanctions screening: banks must not serve people on sanctions lists. PyBank keeps its own list
 (table `sanctions_list`; the demo list has only MADE-UP names) that compliance staff can change.
@@ -18,7 +18,7 @@ Risk rating (Low / Medium / High) - points from what the bank knows:
     account younger than 90 days                                 +1
   0-2 Low, 3-4 Medium, 5+ High. A compliance officer can set the rating himself, with a reason.
 
-Version 6: payments to other banks are screened too. When the beneficiary's name looks like a name on
+Version 1.6: payments to other banks are screened too. When the beneficiary's name looks like a name on
 the list, the payment is HELD (the money has left the account but is not sent); a compliance officer
 releases it or stops it (then the money comes back to the customer). The list can also be loaded from
 a CSV file (name, aliases, country, dob, program), as a real bank loads the official lists.
@@ -277,7 +277,7 @@ class ScreeningMixin:
         with self._connect() as conn:
             return {r[0]: r[1] for r in conn.execute("SELECT risk_rating, COUNT(*) FROM customers GROUP BY risk_rating")}
 
-    # ===== version 6: payments and list files =====
+    # ===== version 1.6: payments and list files =====
 
     def _screen_payment(self, conn, ref, cid, name):
         """Called inside send_external: hold the payment when the beneficiary looks like a listed name."""

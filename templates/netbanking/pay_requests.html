@@ -1,0 +1,37 @@
+{% extends "netbanking/layout.html" %}
+{% block title %}Request money{% endblock %}
+{% block nb_content %}
+<div class="nb-title"><div><h1>Request money</h1><p class="muted small">Ask somebody for money with a link or a QR code: a friend who owes you for dinner, a customer of your shop. The payer logs in to PyBank and pays with his PIN; the money comes straight into your account.</p></div></div>
+{% if new %}
+<section class="panel pay-new">
+    <img src="{{ url_for('pay_request_qr', token=new) }}" alt="QR code of the request" width="180" height="180">
+    <div><h2>Your new request</h2><p class="small">Send this link, or let the payer scan the code with the phone camera.</p>
+        <input readonly value="{{ base }}{{ url_for('pay_request_page', token=new) }}" onclick="this.select()" aria-label="Link of the request"></div>
+</section>
+{% endif %}
+<div class="dash-grid">
+<section class="panel">
+    <h2>New request</h2>
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="pr-acc">Into account</label><select id="pr-acc" name="account">{% for a in accounts if a.status == 'Active' %}<option value="{{ a.number }}" {{ 'selected' if a.number == acc.number }}>{{ a.number }} ({{ a.currency }})</option>{% endfor %}</select>
+        <div class="form-grid"><div><label for="pr-amt">Amount</label><input id="pr-amt" name="amount" inputmode="decimal" required></div>
+            <div><label for="pr-days">Open for</label><select id="pr-days" name="days"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></div></div>
+        <label for="pr-note">What it is for</label><input id="pr-note" name="note" maxlength="60" placeholder="Dinner on Friday">
+        <button class="btn btn-primary">Make the request</button>
+    </form>
+</section>
+<section class="panel">
+    <h2>My requests</h2>
+    <ul class="req-list">
+    {% for r in rows %}<li>
+        <div class="req-top"><strong>{{ r.note or '-' }}</strong><span class="req-amt">{{ r.amount|money(r.currency) }}</span></div>
+        <div class="small muted">{{ r.created_at|nicedate }} &middot; seen {{ r.views }}x &middot; <span class="badge st-{{ r.status|lower }}">{{ r.status }}</span></div>
+        {% if r.status == 'Open' %}<div class="btn-row"><a class="btn btn-outline btn-sm" href="{{ url_for('pay_request_page', token=r.token) }}">Link &amp; QR code</a>
+            <form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="cancel"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn btn-outline btn-sm">Cancel</button></form></div>{% endif %}
+    </li>
+    {% else %}<li class="muted small">No requests yet.</li>{% endfor %}
+    </ul>
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+Payment request	Запрос на оплату	Demande de paiement	Solicitud de pago	طلب دفع	收款请求
+Payment request | PyBank	Запрос на оплату | PyBank	Demande de paiement | PyBank	Solicitud de pago | PyBank	طلب دفع | PyBank	收款请求 | PyBank
+{0} asks you to pay	{0} просит вас оплатить	{0} vous demande de payer	{0} le pide que pague	{0} يطلب منك الدفع	{0} 请您付款
+For:	За что:	Pour :	Para:	لأجل:	用途：
+Pay from	Оплатить со счёта	Payer depuis	Pagar desde	الدفع من	付款账户
+Log in to pay	Войдите, чтобы оплатить	Connectez-vous pour payer	Inicie sesión para pagar	سجّل الدخول للدفع	登录后付款
+You need a PyBank account. The money goes to an account at PyBank.	Нужен счёт в PyBank. Деньги поступают на счёт в PyBank.	Il vous faut un compte PyBank. L'argent va sur un compte chez PyBank.	Necesita una cuenta de PyBank. El dinero va a una cuenta en PyBank.	تحتاج إلى حساب في PyBank. يذهب المال إلى حساب لدى PyBank.	您需要 PyBank 账户。款项将转入 PyBank 的账户。
+Open this page on your phone by scanning the code. PyBank never asks for your password or PIN by message or phone call.	Откройте эту страницу на телефоне, отсканировав код. PyBank никогда не спрашивает пароль или PIN-код в сообщениях или по телефону.	Ouvrez cette page sur votre téléphone en scannant le code. PyBank ne demande jamais votre mot de passe ou votre code PIN par message ou par téléphone.	Abra esta página en su móvil escaneando el código. PyBank nunca pide su contraseña ni su PIN por mensaje o por teléfono.	افتح هذه الصفحة على هاتفك بمسح الرمز. لا يطلب PyBank أبداً كلمة المرور أو الرمز السري عبر رسالة أو مكالمة.	扫描二维码即可在手机上打开此页面。PyBank 绝不会通过短信或电话索要您的密码或 PIN。
+QR code of this request	QR-код этого запроса	Code QR de cette demande	Código QR de esta solicitud	رمز QR لهذا الطلب	此请求的二维码
+Sandbox shop	Тестовый магазин	Boutique de test	Tienda de pruebas	متجر تجريبي	沙盒商店
+Sandbox shop | PyBank	Тестовый магазин | PyBank	Boutique de test | PyBank	Tienda de pruebas | PyBank	متجر تجريبي | PyBank	沙盒商店 | PyBank
+A made-up online shop to try a PyBank virtual card. No real shop and no real money.	Вымышленный интернет-магазин для проверки виртуальной карты PyBank. Ни настоящего магазина, ни настоящих денег.	Une boutique en ligne inventée pour essayer une carte virtuelle PyBank. Ni vraie boutique ni vrai argent.	Una tienda en línea inventada para probar una tarjeta virtual de PyBank. Ni tienda real ni dinero real.	متجر إلكتروني وهمي لتجربة بطاقة PyBank الافتراضية. لا متجر حقيقي ولا مال حقيقي.	一个虚构的网店，用于试用 PyBank 虚拟卡。不是真实商店，也不涉及真钱。
+Card number	Номер карты	Numéro de carte	Número de tarjeta	رقم البطاقة	卡号
+Valid until (MM/YY)	Действует до (ММ/ГГ)	Valable jusqu'au (MM/AA)	Válida hasta (MM/AA)	صالحة حتى (شهر/سنة)	有效期至（月/年）
+1 point for every ₹100 you spend. 100 points = ₹25.00 off your card balance.	1 балл за каждые потраченные ₹100. 100 баллов = ₹25.00 в счёт баланса карты.	1 point pour chaque tranche de 100 ₹ dépensée. 100 points = 25,00 ₹ de moins sur le solde de la carte.	1 punto por cada ₹100 que gasta. 100 puntos = ₹25.00 menos en el saldo de la tarjeta.	نقطة واحدة لكل 100 ₹ تنفقها. 100 نقطة = خصم 25.00 ₹ من رصيد البطاقة.	每消费 ₹100 得 1 积分。100 积分 = 卡片余额减免 ₹25.00。
+{0} months · {1} a month ({2}% a year)	{0} мес. · {1} в месяц ({2}% годовых)	{0} mois · {1} par mois ({2} % par an)	{0} meses · {1} al mes ({2}% anual)	{0} أشهر · {1} شهرياً ({2}% سنوياً)	{0} 个月 · 每月 {1}（年利率 {2}%）
+of {0}	из {0}	sur {0}	de {0}	من {0}	共 {0}
+1 day	1 день	1 jour	1 día	يوم واحد	1 天
+{0} days	{0} дн.	{0} jours	{0} días	{0} يوماً	{0} 天
+Link & QR code	Ссылка и QR-код	Lien et code QR	Enlace y código QR	الرابط ورمز QR	链接与二维码
+Ask	Запросить	Demander	Solicitar	طلب	申请

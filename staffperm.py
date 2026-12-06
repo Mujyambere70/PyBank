@@ -1,5 +1,5 @@
 """
-staffperm.py - job roles in the database and the abilities of each staff member (version 5).
+staffperm.py - job roles in the database and the abilities of each staff member (version 1.5).
 
     effective abilities = abilities of the role  +  extra abilities of the person  -  taken away
 
@@ -72,7 +72,7 @@ class StaffPermMixin:
         base = roles.split_codes(r[1]) if r else roles.default_abilities(s.get("job_role"))
         s["_abilities"] = (base | roles.split_codes(s.get("extra_abilities"))) - roles.split_codes(s.get("denied_abilities"))
         s["_role_abilities"] = base
-        if hasattr(self, "_grants_of"):                   # v6: temporary abilities that have not ended yet
+        if hasattr(self, "_grants_of"):                   # 1.6: temporary abilities that have not ended yet
             s["_grants"] = self._grants_of(conn, s["staff_id"])
             s["_abilities"] = s["_abilities"] | s["_grants"]
         s["_job_label"] = r[0] if r else roles.job_label({"job_role": s.get("job_role")})
@@ -166,7 +166,7 @@ class StaffPermMixin:
             raise BankError("You cannot change your own abilities. Ask another administrator.")
         job = form.get("job_role") or target.get("job_role") or "officer"
         extra, denied = set(), set()
-        if form.get("mode") == "ticks":               # v6: one tick box per ability (ticked = has it)
+        if form.get("mode") == "ticks":               # 1.6: one tick box per ability (ticked = has it)
             ticked = set(form.getlist("abilities") if hasattr(form, "getlist") else form.get("abilities", []))
             unknown = [c for c in ticked if c not in roles.ABILITIES]
             if unknown:
@@ -230,7 +230,7 @@ class StaffPermMixin:
                          (name, email, phone, designation, address, dob, emergency, me["staff_id"]))
             if photo is not None:
                 conn.execute("UPDATE staff SET photo = ? WHERE staff_id = ?", (photo, me["staff_id"]))
-            if me.get("role") == "admin" and form.get("branch") is not None:      # v6: an administrator sets his own branch too
+            if me.get("role") == "admin" and form.get("branch") is not None:      # 1.6: an administrator sets his own branch too
                 conn.execute("UPDATE staff SET branch = ? WHERE staff_id = ?",
                              (" ".join((form.get("branch") or "").split())[:80], me["staff_id"]))
             self.audit(conn, me, "Own details changed", me["staff_id"])

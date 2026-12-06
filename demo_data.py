@@ -176,25 +176,32 @@ def seed(bank, office=None, months=6, seed_value=42):
         with bank.alerts_paused():            # demo customers are fictional: never email or text them
             _seed(bank, office, months, seed_value)
     if office is not None and hasattr(office, "set_job_role"):
-        import demo_v4                        # version 4 demo content (once, also on an existing database)
+        import demo_v4                        # version 1.4 demo content (once, also on an existing database)
         try:
             demo_v4.seed_v4(bank, office)
         except Exception as e:                # the website must start even if the demo content fails
             bank.log_error("demo_v4", e)
             if os.environ.get("PYBANK_STRICT_DEMO") == "1":
                 raise
-        import demo_v5                        # version 5: counter, RD and goals, open banking, screening
+        import demo_v5                        # version 1.5: counter, RD and goals, open banking, screening
         try:
             demo_v5.seed_v5(bank, office)
         except Exception as e:
             bank.log_error("demo_v5", e)
             if os.environ.get("PYBANK_STRICT_DEMO") == "1":
                 raise
-        import demo_v6                        # version 6: vault, cheques, credit card, holds, chat, abilities
+        import demo_v6                        # version 1.6: vault, cheques, credit card, holds, chat, abilities
         try:
             demo_v6.seed_v6(bank, office)
         except Exception as e:
             bank.log_error("demo_v6", e)
+            if os.environ.get("PYBANK_STRICT_DEMO") == "1":
+                raise
+        import demo_launch                    # version 1.6 launch part: approvals, branches, card extras, requests
+        try:
+            demo_launch.seed_launch(bank, office)
+        except Exception as e:
+            bank.log_error("demo_launch", e)
             if os.environ.get("PYBANK_STRICT_DEMO") == "1":
                 raise
 

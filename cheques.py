@@ -1,5 +1,5 @@
 """
-cheques.py - cheque deposits with clearing, and nominees (version 6).
+cheques.py - cheque deposits with clearing, and nominees (version 1.6).
 
 Cheques. A customer brings a cheque written by somebody else to the counter. The teller types the
 cheque number, the bank it is drawn on, the name of the writer (drawer) and the date written on it.

@@ -1,5 +1,5 @@
 """
-assistant.py - "Ask PyBank", a chat assistant for customers, visitors and staff (version 5).
+assistant.py - "Ask PyBank", a chat assistant for customers, visitors and staff (version 1.5).
 
 The assistant first tries to understand the question itself (it works without internet):
 

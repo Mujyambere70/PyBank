@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Sandbox shop{% endblock %}
+{% block content %}
+<section class="auth"><div class="wrap auth-grid">
+<form method="post" class="auth-card" autocomplete="off">
+    <h1>Sandbox shop</h1>
+    <p class="muted small">A made-up online shop to try a PyBank virtual card. No real shop and no real money.</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="sh-m">Shop</label><input id="sh-m" name="merchant" value="Book World Online">
+    <label for="sh-n">Card number</label><input id="sh-n" name="number" inputmode="numeric" required>
+    <div class="form-grid"><div><label for="sh-e">Valid until (MM/YY)</label><input id="sh-e" name="expires" required></div>
+        <div><label for="sh-c">CVV</label><input id="sh-c" name="cvv" inputmode="numeric" maxlength="3" required></div></div>
+    <label for="sh-a">Amount (₹)</label><input id="sh-a" name="amount" inputmode="decimal" required>
+    <button class="btn btn-primary btn-block">Pay</button>
+    {% if result %}<p class="badge {{ 'ok' if result == 'APPROVED' else 'bad' }}" role="status">{{ result }}</p>{% endif %}
+</form>
+</div></section>
+{% endblock %}

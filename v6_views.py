@@ -1,5 +1,5 @@
 """
-v6_views.py - the web pages of version 6.
+v6_views.py - the web pages of version 1.6.
 
 Back office   Abilities (every ability of the bank, own abilities, which ability opens which page),
               the ability matrix (people x abilities, tick and save), the person's abilities page
@@ -36,7 +36,7 @@ def register(app, bank, office, h):
     staff_required, office_page, client_ip = h["staff_required"], h["office_page"], h["client_ip"]
     bot = ChatBot(bank, office)
     data_manager = DataManager(bank, office)
-    docs = h.setdefault("docs", {})                        # search documents of v5 (filled by v5_views.register)
+    docs = h.setdefault("docs", {})                        # search documents of 1.5 (filled by v5_views.register)
 
     app.jinja_env.globals.update(DENOMINATIONS=DENOMINATIONS, MOVE_KINDS=MOVE_KINDS, RETURN_REASONS=RETURN_REASONS,
                                  RELATIONS=RELATIONS, MAX_NOMINEES=MAX_NOMINEES)
@@ -348,8 +348,10 @@ def register(app, bank, office, h):
         if request.method == "POST":
             try:
                 if f.get("action") == "limit":
-                    bank.set_credit_limit(request.staff, int(f.get("id") or 0), parse_amount(f.get("limit", ""), "INR"))
-                    flash("Credit limit changed.", "success")
+                    done = office.set_credit_limit(request.staff, int(f.get("id") or 0),
+                                                   parse_amount(f.get("limit", ""), "INR"))     # 1.6: approval rules
+                    flash("The new limit waits for its approvers (Approval queue)." if isinstance(done, dict)
+                          else "Credit limit changed.", "success")
                 else:
                     bank.decide_credit_card(request.staff, int(f.get("id") or 0), f.get("action") == "approve",
                                             parse_amount(f.get("limit") or "0", "INR") if f.get("limit") else 0,
@@ -410,7 +412,7 @@ def register(app, bank, office, h):
                         mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=sanctions_template.csv"})
 
     # =====================================================================
-    # Data manager v2 (sort, pages, CSV, delete many, every table to read)
+    # Data manager 1.2 (sort, pages, CSV, delete many, every table to read)
     # =====================================================================
 
     @app.route("/admin/data/<table>/export.csv")

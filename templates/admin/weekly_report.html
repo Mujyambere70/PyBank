@@ -1,0 +1,11 @@
+{% extends "admin/layout.html" %}
+{% block title %}Weekly report{% endblock %}
+{% block office_content %}
+<div class="nb-title"><div><h1>Weekly report</h1><p class="muted small">Every Monday this report goes by email to the administrators (demo and test addresses are skipped).</p></div>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary">Send now</button></form></div>
+<div class="kpi-grid">
+{% for k, label in [('customers', 'Active customers'), ('new_customers', 'New this week'), ('transactions', 'Transactions'), ('pending_apps', 'Applications waiting'), ('held', 'Held payments'), ('approvals', 'Approvals waiting'), ('in_transit', 'Cash on its way'), ('pay_requests', 'Requests paid'), ('errors', 'Errors')] %}
+<div class="tile"><small>{{ label }}</small><strong>{{ rep[k] }}</strong></div>{% endfor %}
+</div>
+<section class="panel"><h2>{{ subject }}</h2><pre class="mail-preview">{{ text }}</pre></section>
+{% endblock %}

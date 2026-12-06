@@ -7,7 +7,7 @@ Demo login:  Customer ID PB10000001, password Demo@1234, transaction PIN 2580
 Database: SQLite file bank.db on your computer, or PostgreSQL when DATABASE_URL is set
 (needed online - free hosts like Render delete local files at every restart).
 Languages: English, Russian, French, Spanish, Arabic and Chinese (translations/*.json).
-Version 4: the new pages are in v4_views.py (website content, accounts in several currencies, cards,
+Version 1.4: the new pages are in v4_views.py (website content, accounts in several currencies, cards,
 bills and standing instructions, insights, devices, ISO 20022 files, compliance, roles) and api.py (JSON API).
 """
 
@@ -33,6 +33,7 @@ import roles
 import v4_views
 import v5_views
 import v6_views
+import launch_views
 import world
 from admin import NOTICE_LEVELS, REQUEST_STATUSES, InternationalOffice
 from bank import (ACCOUNT_TYPES, BRANCH, FD_TENURES, LOAN_PRODUCTS, LOAN_TENURES, REQUEST_TYPES, Bank, BankError,
@@ -41,6 +42,7 @@ from onboarding import DOC_KINDS, FIELD_LABELS
 from payments import RAILS
 from world import format_money, policy
 
+VERSION = "1.6"                       # versions 1.1-1.6 are now 1.1-1.6; this is 1.6 with its launch part
 SESSION_IDLE_MINUTES = 10
 STAFF_IDLE_MINUTES = 30
 
@@ -59,16 +61,17 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
     target = db_path or os.environ.get("DATABASE_URL") or os.path.join(app.root_path, "bank.db")
     bank = Bank(target, notifier=notifier, driver=driver, fx_fetch=fx_fetch)
     office = v4_views.Office(bank)
-    office.ensure_roles()                       # v5: job roles live in the database
-    office.add_v6_role_abilities()              # v6: the starting roles get the new abilities once
-    office.load_abilities()                     # v6: the administrator's own abilities and page rules
-    office.ensure_vault()                       # v6: the branch vault
+    office.ensure_roles()                       # 1.5: job roles live in the database
+    office.add_v6_role_abilities()              # 1.6: the starting roles get the new abilities once
+    office.load_abilities()                     # 1.6: the administrator's own abilities and page rules
+    office.ensure_vault()                       # 1.6: the branch vault
     # the key that signs login cookies must stay the same after a restart and for every worker
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or bank.secret_key()
     if seed:
         demo_data.seed(bank, office)
     app.bank, app.office = bank, office
     app.config["HOUSEKEEPING"] = housekeeping
+    app.config["VERSION"] = VERSION
     app.config["LAST_HOUSEKEEPING"] = None
     app.config["LAST_PAYMENTS_RUN"] = 0.0
 
@@ -121,7 +124,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
         if lang not in world.LANGUAGES:
             lang = request.accept_languages.best_match(list(world.LANGUAGES)) or "en"
         if request.path.startswith("/admin"):
-            lang = session.get("staff_lang", "en")   # v4: each staff member chooses the back-office language
+            lang = session.get("staff_lang", "en")   # 1.4: each staff member chooses the back-office language
             if lang not in world.LANGUAGES:
                 lang = "en"
         world.set_context(lang=lang, country="IN", currency=world.DEFAULT_CURRENCY)
@@ -172,7 +175,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
                 session.pop("cid", None)
                 flash("Your session expired for your security. Please log in again.", "info")
                 return redirect(url_for("login"))
-            # v4: a device signed out in Net Banking > Security cannot continue
+            # 1.4: a device signed out in Net Banking > Security cannot continue
             if request.endpoint != "static" and not bank.touch_session(session["cid"], session.get("sid", "")):
                 session.pop("cid", None)
                 flash("This device was signed out. Please log in again.", "info")
@@ -184,9 +187,9 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
                 flash("Back-office session expired. Please sign in again.", "info")
                 return redirect(url_for("staff_login"))
             session["staff_active"] = time.time()
-        # v4: every back-office page needs one ability of the staff member's role (roles.py)
+        # 1.4: every back-office page needs one ability of the staff member's role (roles.py)
         if request.path.startswith("/admin") and "staff_id" in session:
-            office.refresh_abilities()                # v6: another worker may have changed the abilities
+            office.refresh_abilities()                # 1.6: another worker may have changed the abilities
             me = office.get_staff(session["staff_id"])
             need = roles.ability_for(request.path, request.method)
             if me and me["active"] and not roles.can(me, need):
@@ -237,7 +240,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
         return wrapper
 
     def current():
-        """The customer and the account chosen in the account switcher (v4; the main account by default)."""
+        """The customer and the account chosen in the account switcher (1.4; the main account by default)."""
         cid = session["cid"]
         customer = bank.get_customer(cid)
         chosen = session.get("acc")
@@ -291,7 +294,8 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
             flash("Online account opening is paused. Please visit your nearest PyBank branch.", "info")
             return redirect(url_for("index"))
         lang = world.current_lang()
-        form = request.form if request.method == "POST" else {"country": "RU" if lang == "ru" else "IN"}
+        form = request.form if request.method == "POST" else {"country": "RU" if lang == "ru" else "IN",
+                                                              **session.pop("sso_prefill", {})}   # 1.6: from a sign-in
         page = lambda: render_template("public/register.html", form=form, states=STATES,       # noqa: E731
                                        occupations=OCCUPATIONS, countries=world.countries(lang),
                                        dial=world.DIAL_CODES)
@@ -303,7 +307,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
                 if form.get("password") != form.get("password2"):
                     raise BankError("The two passwords do not match.")
                 mrz_text = (form.get("mrz") or "").strip()
-                if mrz_text:                                   # v4: optional MRZ lines of the passport / ID card
+                if mrz_text:                                   # 1.4: optional MRZ lines of the passport / ID card
                     m = mrz.parse(mrz_text)
                     if m["errors"]:
                         raise BankError("Please check the MRZ lines of your document: " + ", ".join(m["errors"]) +
@@ -314,6 +318,9 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
                     raise BankError("Please accept the terms and conditions.")
                 doc = request.files.get("id_doc")
                 docs = [("ID proof", doc.filename, doc.read())] if doc and doc.filename else []
+                selfie = request.files.get("selfie")                   # 1.6 launch part: staff compare the faces
+                if selfie and selfie.filename:
+                    docs.append(("Selfie", selfie.filename, selfie.read()))
                 cid, account = bank.register({**form.to_dict(), "lang": lang}, online=True, documents=docs)
                 if mrz_text:
                     bank.check_mrz(cid, mrz_text, "customer (online form)")
@@ -325,9 +332,9 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
         return page()
 
     def after_login():
-        """v5: back to the open-banking consent page when the login started there, else the dashboard."""
+        """1.5: back to the open-banking consent page when the login started there, else the dashboard."""
         nxt = str(session.pop("after_login", "") or "")
-        return nxt if nxt.startswith("/oauth/authorize?") else url_for("dashboard")
+        return nxt if nxt.startswith(("/oauth/authorize?", "/pay/")) else url_for("dashboard")   # 1.6: pay requests
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -523,7 +530,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
     def receipt(ref):
         customer, account = current()
         t = None
-        for acc in bank.accounts_of(customer.customer_id):          # v4: the receipt may be of any own account
+        for acc in bank.accounts_of(customer.customer_id):          # 1.4: the receipt may be of any own account
             try:
                 t, account = bank.get_transaction(acc.number, ref), acc
                 break
@@ -977,7 +984,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
                     flash("Please sign in to the back office.", "info")
                     return redirect(url_for("staff_login"))
                 if not roles.can(me, roles.ability_for(request.path, request.method)):
-                    abort(403)                       # v4: abilities of the role (role="admin" is kept for reading)
+                    abort(403)                       # 1.4: abilities of the role (role="admin" is kept for reading)
                 request.staff = me
                 return view(*args, **kwargs)
             return wrapper
@@ -986,6 +993,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
     def office_page(template, **kw):
         me = request.staff
         return render_template(f"admin/{template}", me=me, counts=office.overview(), can=lambda a: roles.can(me, a),
+                               can_open=lambda path: roles.can(me, roles.ability_for(path)),
                                job_label=roles.job_label(me), **kw)
 
     # ----- account applications and changes of personal data
@@ -1107,6 +1115,9 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
             try:
                 doc = request.files.get("id_doc")
                 docs = [("ID proof", doc.filename, doc.read())] if doc and doc.filename else []
+                selfie = request.files.get("selfie")                   # 1.6 launch part: staff compare the faces
+                if selfie and selfie.filename:
+                    docs.append(("Selfie", selfie.filename, selfie.read()))
                 cid, _ = bank.register(form.to_dict(), documents=docs)
                 with bank._connect() as conn:
                     office.audit(conn, request.staff, "Customer account opened", cid, form.get("full_name", ""))
@@ -1169,7 +1180,9 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
             elif action == "entry":
                 cur = bank.get_account(cid).currency
                 t = office.manual_entry(me, cid, f.get("kind"), parse_amount(f.get("amount", ""), cur), f.get("description"))
-                if isinstance(t, dict):                       # v4 four-eyes rule
+                if isinstance(t, dict) and t.get("rule"):     # 1.6 launch part: an approval rule covers it
+                    flash("An approval rule covers this entry: it waits in the Approval queue.", "info")
+                elif isinstance(t, dict):                     # 1.4 four-eyes rule
                     flash("This is a large entry: it was sent to a second staff member for approval (Second approvals).",
                           "info")
                 else:
@@ -1200,7 +1213,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
     def office_reverse(tx_id):
         try:
             t = office.reverse_transaction(request.staff, tx_id, request.form.get("reason"))
-            if isinstance(t, dict):                           # v4 four-eyes rule
+            if isinstance(t, dict):                           # 1.4 four-eyes rule
                 flash("This is a large amount: the reversal was sent to a second staff member for approval.", "info")
             else:
                 flash(f"Transaction reversed (new ref {t.ref}).", "success")
@@ -1262,7 +1275,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
             try:
                 sid = office.create_staff(request.staff, f.get("full_name"), f.get("email"), f.get("phone"),
                                           f.get("designation"), f.get("role"), f.get("password"))
-                if f.get("role") == "staff" and f.get("job_role") in roles.ROLES:      # v4
+                if f.get("role") == "staff" and f.get("job_role") in roles.ROLES:      # 1.4
                     office.set_job_role(request.staff, sid, f.get("job_role"))
                 flash(f"Staff member added with ID {sid}.", "success")
                 return redirect(url_for("office_staff"))
@@ -1491,7 +1504,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
                     office.change_own_password(me, f.get("old"), f.get("new"))
                     flash("Your password was changed.", "success")
                 else:
-                    office.update_own_details(me, f)                      # v5: also address, birthday, contact
+                    office.update_own_details(me, f)                      # 1.5: also address, birthday, contact
                     flash("Your details were saved.", "success")
                 return redirect(url_for("office_profile"))
             except BankError as e:
@@ -1529,12 +1542,13 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
         return render_template("public/error.html", code=500, title="Something went wrong",
                                message="The bank could not finish this request. Please try again later."), 500
 
-    # ---------- version 4 ----------
+    # ---------- version 1.4 ----------
     helpers = {"login_required": login_required, "current": current, "current_main": current_main,
                "staff_required": staff_required, "office_page": office_page, "client_ip": client_ip}
     v4_views.register(app, bank, office, helpers)
     v5_views.register(app, bank, office, helpers)
     v6_views.register(app, bank, office, helpers)
+    launch_views.register(app, bank, office, helpers)              # 1.6, launch part
     api.register(app, bank)
 
     return app

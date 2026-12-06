@@ -1,4 +1,4 @@
-"""Tests for version 4: website content managed by staff, job roles, accounts in several currencies with
+"""Tests for version 1.4: website content managed by staff, job roles, accounts in several currencies with
 buy / sell rates, card controls, ISO 20022 payment files and SEPA, MRZ check, Arabic PDF, bills and standing
 instructions, budgets, suspicious-activity flags, dormant accounts, the four-eyes rule, devices, rate limits,
 the JSON API, "download my data", the interest certificate, compound FD interest and savings slabs, health."""
@@ -246,7 +246,7 @@ class TestRoles(AppBase):
             self.assertEqual(c.get("/admin").status_code, 200)
 
     def test_no_links_to_forbidden_pages(self):
-        """A teller and a loan officer never see a link that would answer 403 (version 4 release check)."""
+        """A teller and a loan officer never see a link that would answer 403 (version 1.4 release check)."""
         import re
         for sid in ("EMP002", "EMP003", "EMP004"):
             c = self.app.test_client()

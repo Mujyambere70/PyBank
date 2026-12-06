@@ -1,7 +1,7 @@
 """
-chatbot.py - "Ask PyBank" as a real chat assistant (version 6).
+chatbot.py - "Ask PyBank" as a real chat assistant (version 1.6).
 
-Version 5 answered one question at a time. Version 6 turns it into a conversation:
+Version 1.5 answered one question at a time. Version 1.6 turns it into a conversation:
 
   * it remembers the conversation (table chat_messages) - the chat comes back after a new page or a
     new sign-in, and it understands follow-ups: "how much did I spend on food last month?" ...

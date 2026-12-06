@@ -1,0 +1,22 @@
+{% extends "admin/layout.html" %}
+{% block title %}Approval rules{% endblock %}
+{% block office_content %}
+<div class="nb-title"><div><h1>Approval rules</h1><p class="muted small">Who approves what, from which amount. When a rule covers an operation, it waits in the <a href="{{ url_for('office_approval_queue') }}">Approval queue</a> until enough different people with the chosen ability have signed. The person who asked can never sign. The highest amount that fits wins; without a rule the old four-eyes limit stays.</p></div></div>
+<section class="panel">
+<div class="table-wrap"><table class="data compact"><thead><tr><th>Operation</th><th>Currency</th><th class="num">From amount</th><th>Who approves</th><th>People</th><th></th></tr></thead><tbody>
+{% for r in rules %}<tr><td>{{ OPERATIONS[r.operation] }}</td><td>{{ r.currency or 'Any' }}</td><td class="num">{{ r.min_amount|money(r.currency or 'INR') }}</td><td>{{ ABILITIES.get(r.ability, r.ability) }}</td><td>{{ r.approvers }}</td>
+    <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn btn-outline btn-sm">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="muted small">No rules yet.</td></tr>{% endfor %}
+</tbody></table></div>
+</section>
+<section class="panel"><h2>New rule</h2>
+<form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div><label for="ar-op">Operation</label><select id="ar-op" name="operation">{% for k, v in OPERATIONS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    <div><label for="ar-cur">Currency</label><select id="ar-cur" name="currency"><option value="">Any</option>{% for c in currencies %}<option>{{ c }}</option>{% endfor %}</select></div>
+    <div><label for="ar-min">From amount</label><input id="ar-min" name="min_amount" inputmode="decimal" placeholder="100000"></div>
+    <div><label for="ar-ab">Ability of the approvers</label><select id="ar-ab" name="ability">{% for code, label in ABILITIES.items() %}<option value="{{ code }}" {{ 'selected' if code == 'checker' }}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="ar-n">How many people</label><select id="ar-n" name="approvers"><option>1</option><option>2</option><option>3</option></select></div>
+    <div><button class="btn btn-primary">Save rule</button></div>
+</form></section>
+{% endblock %}

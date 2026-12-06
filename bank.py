@@ -8,7 +8,7 @@ Classes
     Bank         - manages customers, accounts, transactions, cash requests, loans,
                    savings interest, alerts and two-factor login (SQLite or PostgreSQL).
                    More features come from the mixin classes in onboarding.py, payments.py,
-                   statements.py and push.py, and (version 4) sitecontent.py, wallets.py, cards.py,
+                   statements.py and push.py, and (version 1.4) sitecontent.py, wallets.py, cards.py,
                    iso20022.py, mrz.py, autopay.py, insights.py, compliance.py, devices.py,
                    privacy.py and api.py.
 
@@ -41,7 +41,7 @@ from payments import PaymentsMixin
 from push import PushMixin
 from statements import StatementsMixin
 from world import format_money, policy
-# version 4
+# version 1.4
 from api import API_SCHEMA, ApiTokensMixin
 from autopay import AUTOPAY_SCHEMA, AutopayMixin
 from cards import CARD_SCHEMA, CardsMixin
@@ -53,20 +53,22 @@ from mrz import MRZ_SCHEMA, MrzMixin
 from privacy import PrivacyMixin
 from sitecontent import CONTENT_SCHEMA, CONTENT_TABLES, SiteContentMixin
 from wallets import WALLET_SCHEMA, WalletsMixin
-# version 5
+# version 1.5
 from deposits import DEPOSIT_SCHEMA, DepositsMixin
 from nameenquiry import NameEnquiryMixin
 from openbanking import OB_SCHEMA, OpenBankingMixin
 from screening import CUSTOMER_COLUMNS, SCREEN_SCHEMA, ScreeningMixin
 from staffperm import ROLE_SCHEMA, STAFF_COLUMNS
 from teller import TELLER_SCHEMA
-# version 6
+# version 1.6
 from abilities import ABILITY_SCHEMA
 from chatbot import CHAT_SCHEMA
 from cheques import CHEQUE_SCHEMA, ChequesMixin
 from creditcard import CREDIT_SCHEMA, CreditCardMixin
 from screening import HOLD_SCHEMA
 from vault import TILL_COLUMNS, VAULT_SCHEMA
+# version 1.6, launch part
+from launch import LAUNCH_SCHEMA, LaunchMixin
 
 # ---------- bank settings ----------
 
@@ -176,7 +178,7 @@ class Customer:
     decided_by: str = ""
     decided_at: str = ""
     estatement: int = 1
-    risk_rating: str = "Low"        # v5 (screening.py)
+    risk_rating: str = "Low"        # 1.5 (screening.py)
     risk_points: int = 0
     risk_reasons: str = ""
     risk_manual: int = 0
@@ -572,15 +574,15 @@ MIGRATIONS = {
               ("late_count", "INTEGER NOT NULL DEFAULT 0"), ("last_penalty_for", "TEXT NOT NULL DEFAULT ''")],
     "staff": [("totp_secret", "TEXT NOT NULL DEFAULT ''"), ("totp_enabled", "INTEGER NOT NULL DEFAULT 0"),
               ("totp_last_step", "INTEGER NOT NULL DEFAULT 0"),
-              ("job_role", "TEXT NOT NULL DEFAULT 'officer'"), ("lang", "TEXT NOT NULL DEFAULT 'en'")],      # v4
-    "fixed_deposits": [("compounding", "TEXT NOT NULL DEFAULT 'simple'"),                                    # v4
+              ("job_role", "TEXT NOT NULL DEFAULT 'officer'"), ("lang", "TEXT NOT NULL DEFAULT 'en'")],      # 1.4
+    "fixed_deposits": [("compounding", "TEXT NOT NULL DEFAULT 'simple'"),                                    # 1.4
                        ("senior", "INTEGER NOT NULL DEFAULT 0")],
-    "external_transfers": [("iso_file", "TEXT NOT NULL DEFAULT ''")],                                       # v4
-    "pending_entries": [("payload", "TEXT NOT NULL DEFAULT ''")],                                            # v5
+    "external_transfers": [("iso_file", "TEXT NOT NULL DEFAULT ''")],                                       # 1.4
+    "pending_entries": [("payload", "TEXT NOT NULL DEFAULT ''")],                                            # 1.5
 }
-MIGRATIONS["staff"] = MIGRATIONS["staff"] + STAFF_COLUMNS                                                     # v5
-MIGRATIONS["customers"] = MIGRATIONS["customers"] + CUSTOMER_COLUMNS                                         # v5
-MIGRATIONS["tills"] = TILL_COLUMNS                                                                            # v6
+MIGRATIONS["staff"] = MIGRATIONS["staff"] + STAFF_COLUMNS                                                     # 1.5
+MIGRATIONS["customers"] = MIGRATIONS["customers"] + CUSTOMER_COLUMNS                                         # 1.5
+MIGRATIONS["tills"] = TILL_COLUMNS                                                                            # 1.6
 V4_SCHEMA = (CONTENT_SCHEMA + WALLET_SCHEMA + CARD_SCHEMA + ISO_SCHEMA + MRZ_SCHEMA + AUTOPAY_SCHEMA +
              INSIGHT_SCHEMA + COMPLIANCE_SCHEMA + DEVICE_SCHEMA + API_SCHEMA)
 V5_SCHEMA = ROLE_SCHEMA + TELLER_SCHEMA + DEPOSIT_SCHEMA + SCREEN_SCHEMA + OB_SCHEMA
@@ -591,14 +593,14 @@ DATA_TABLES = ["customers", "accounts", "transactions", "login_history", "benefi
                "tx_notes", "service_requests", "cash_requests", "loans", "loan_payments", "alerts", "staff",
                "notices", "settings", "audit_log", "interest_runs", "documents", "profile_changes",
                "external_transfers", "fx_rates", "statements", "push_subscriptions",
-               # version 4
+               # version 1.4
                *CONTENT_TABLES, "fx_history", "cards", "card_events", "iso_files", "mrz_checks", "billers",
                "bill_payments", "standing_instructions", "budgets", "aml_flags", "pending_entries", "sessions",
                "api_tokens",
-               # version 5
+               # version 1.5
                "job_roles", "tills", "counter_ops", "recurring_deposits", "goals", "sanctions_list", "screening_hits",
                "ob_apps", "ob_consents",
-               # version 6
+               # version 1.6
                "custom_abilities", "ability_rules", "ability_grants", "vault", "vault_moves", "cheques", "nominees",
                "credit_cards", "cc_transactions", "cc_statements", "payment_holds", "chat_messages", "bot_answers"]
 
@@ -611,16 +613,16 @@ DEFAULT_SETTINGS = {
     "savings_rate": "3.50",
     "loan_rate_Personal": "10.75", "loan_rate_Vehicle": "8.90", "loan_rate_Education": "9.15",
     "late_fee_percent": "2.00",          # penalty for a late EMI, % of the EMI
-    # version 4
+    # version 1.4
     "savings_rate_high": "4.00",         # savings interest on the part of the balance above the slab
     "fd_senior_extra": "0.50",           # extra FD interest for customers aged 60 or more
     "fx_margin": "1.00",                 # bank's margin on currency exchange, %
     "payments_mode": "sandbox",          # SWIFT / SEPA: "sandbox" (answers by itself) or "iso_files" (pain.001 / pain.002)
-    # version 5
+    # version 1.5
     "high_risk_countries": "IR,KP,MM",   # customers from these countries get a higher risk rating
     "assistant_llm": "0",                # 1 = questions the assistant does not understand go to a language model
     "name_enquiry": "1",                 # show the receiver's name while a transfer is typed
-    # version 6
+    # version 1.6
     "cheque_return_fee": "200",          # charge when a deposited cheque bounces (rupees)
     "cc_rate": "3.5",                    # credit card interest on an unpaid bill, % a month
     "cc_late_fee": "500",                # credit card late fee when the minimum is not paid (rupees)
@@ -638,7 +640,7 @@ REQUEST_TYPES = ["Cheque book", "Debit card block", "New debit card", "Account s
                  "Update nominee", "Address proof letter", "Account closure", "Complaint", "Other"]
 
 
-class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, ScreeningMixin, OpenBankingMixin, SiteContentMixin, WalletsMixin, CardsMixin, IsoMixin, MrzMixin, AutopayMixin, InsightsMixin,
+class Bank(LaunchMixin, ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, ScreeningMixin, OpenBankingMixin, SiteContentMixin, WalletsMixin, CardsMixin, IsoMixin, MrzMixin, AutopayMixin, InsightsMixin,
            ComplianceMixin, DevicesMixin, PrivacyMixin, ApiTokensMixin,
            OnboardingMixin, PaymentsMixin, StatementsMixin, PushMixin):
     """Keeps all customers, accounts and transactions in a database (SQLite file or PostgreSQL)."""
@@ -649,16 +651,17 @@ class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, Scree
         self.notifier = notifier or Notifier()
         self.fx_fetch = fx_fetch                 # function that downloads exchange rates (None = internet)
         self.alerts_on = True
-        self.db.init_schema(SCHEMA + V4_SCHEMA + V5_SCHEMA + V6_SCHEMA)
+        self.db.init_schema(SCHEMA + V4_SCHEMA + V5_SCHEMA + V6_SCHEMA + LAUNCH_SCHEMA)
         with self._connect() as conn:
             for table, cols in MIGRATIONS.items():
                 have = conn.columns(table)
                 for name, ddl in cols:
                     if name not in have:
                         conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
-        self.ensure_site_content()                     # v4: the website texts of version 3 go into the database once
+        self.ensure_site_content()                     # 1.4: the website texts of version 1.3 go into the database once
         self.ensure_billers()
-        self.ensure_sanctions_list()                   # v5: the made-up demo sanctions list
+        self.ensure_sanctions_list()                   # 1.5: the made-up demo sanctions list
+        self._launch_init()                            # 1.6 launch part: new columns of cheques
 
     # ----- settings -----
 
@@ -726,7 +729,7 @@ class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, Scree
             self._after_save(conn, t)
 
     def _after_save(self, conn, t):
-        """Version 4: budgets and the suspicious-activity rules look at every new transaction."""
+        """Version 1.4: budgets and the suspicious-activity rules look at every new transaction."""
         self._check_budget(conn, t)
         self._check_aml(conn, t)
 
@@ -836,7 +839,7 @@ class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, Scree
             elif initial:
                 self._save(conn, account.credit(initial, "Deposit", "Account opening deposit", when))
         if self.alerts_on:
-            self.screen_customer(cid)                # v5: sanctions screening of every new customer
+            self.screen_customer(cid)                # 1.5: sanctions screening of every new customer
         return cid, account
 
     # ----- login -----
@@ -892,7 +895,7 @@ class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, Scree
         return Customer(**dict(row))
 
     def get_account(self, cid):
-        """The customer's main account (the first one; version 4 adds accounts in other currencies, see wallets.py)."""
+        """The customer's main account (the first one; version 1.4 adds accounts in other currencies, see wallets.py)."""
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM accounts WHERE customer_id = ? "
                                "ORDER BY CASE WHEN card_last4 = '' THEN 1 ELSE 0 END, opened_at, number LIMIT 1",
@@ -976,7 +979,7 @@ class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, Scree
     # ----- money operations -----
 
     def _check_pin(self, cid, pin):
-        if pin is COUNTER:                 # v5: done by a bank worker at the counter (teller.py)
+        if pin is COUNTER:                 # 1.5: done by a bank worker at the counter (teller.py)
             return
         if not check_password_hash(self.get_customer(cid).pin_hash, pin):
             raise BankError("Incorrect transaction PIN.")
@@ -1094,7 +1097,7 @@ class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, Scree
     def transfer(self, cid, to_number, amount, pin, remarks="", from_number=None):
         """Move money to another PyBank account. Both sides are saved in ONE database
         transaction, so money can never disappear or be created.
-        from_number (v4): one of the customer's own accounts (default: the main account)."""
+        from_number (1.4): one of the customer's own accounts (default: the main account)."""
         self._check_pin(cid, pin)
         sender = self.account_of(cid, from_number) if from_number else self.get_account(cid)
         to_number = to_number.strip()
@@ -1120,7 +1123,7 @@ class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, Scree
         src, dst = self._load(conn, from_number), self._load(conn, to_number)
         self._check_available(conn, src, amount)
         received, fx = amount, ""
-        if dst.currency != src.currency:                 # different currencies: the customer rate (v4: with margin)
+        if dst.currency != src.currency:                 # different currencies: the customer rate (1.4: with margin)
             q = self.quote(src.currency, dst.currency, amount, conn)
             received, rate = q["amount"], q["rate"]
             fx = f" (FX 1 {src.currency} = {rate:.4f} {dst.currency})"
@@ -1254,7 +1257,7 @@ class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, Scree
 
     @staticmethod
     def _fd_interest(principal, rate, days, compounding="simple"):
-        """Interest of a fixed deposit. Version 4 deposits are compounded every quarter, like the
+        """Interest of a fixed deposit. Version 1.4 deposits are compounded every quarter, like the
         cumulative deposits of Indian banks: P x (1 + r/400)^(full quarters), then simple interest for
         the days after the last full quarter. Older deposits keep the simple interest they were opened with."""
         if compounding != "quarterly":
@@ -1800,7 +1803,7 @@ class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, Scree
         return out
 
     def savings_interest(self, balances, currency, rate, rate_high):
-        """Version 4 slabs: the part of each day's balance up to the slab earns `rate`, the rest `rate_high`."""
+        """Version 1.4 slabs: the part of each day's balance up to the slab earns `rate`, the rest `rate_high`."""
         slab = policy(currency, "slab")
         low = sum(min(b, slab) for b in balances)
         high = sum(max(b - slab, 0) for b in balances)
@@ -1946,14 +1949,15 @@ class Bank(ChequesMixin, CreditCardMixin, NameEnquiryMixin, DepositsMixin, Scree
         for name, job in (("fx", self.refresh_fx_rates), ("external", self.process_external),
                           ("emis", lambda: self.collect_due_emis(today)),
                           ("statements", lambda: self.monthly_estatements(today)),
-                          ("standing", lambda: self.run_instructions(today)),          # v4
-                          ("dormant", lambda: self.mark_dormant(today)),               # v4
-                          ("rd", lambda: self.collect_rd_instalments(today)),          # v5
-                          ("screening", self.screen_all),                              # v5
-                          ("risk", lambda: len(self.update_all_risks())),              # v5
-                          ("cheques", lambda: self.clear_cheques(today)),               # v6
-                          ("credit_cards", lambda: self.make_cc_statements(today)),     # v6
-                          ("rate_hits", self.clean_rate_hits)):                         # v4
+                          ("standing", lambda: self.run_instructions(today)),          # 1.4
+                          ("dormant", lambda: self.mark_dormant(today)),               # 1.4
+                          ("rd", lambda: self.collect_rd_instalments(today)),          # 1.5
+                          ("screening", self.screen_all),                              # 1.5
+                          ("risk", lambda: len(self.update_all_risks())),              # 1.5
+                          ("cheques", lambda: self.clear_cheques(today)),               # 1.6
+                          ("credit_cards", lambda: self.make_cc_statements(today)),     # 1.6
+                          ("sanctions_lists", self.refresh_official_lists),             # 1.6 launch part
+                          ("rate_hits", self.clean_rate_hits)):                         # 1.4
             try:
                 done[name] = job()
             except Exception as e:                       # one failing job must not stop the others

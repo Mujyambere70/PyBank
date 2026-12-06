@@ -6,7 +6,11 @@
 <nav class="tabs small">{% for s in ['In clearing', 'Cleared', 'Returned', 'all'] %}<a class="chip{{ ' active' if status == s }}" href="{{ url_for('office_cheques', status=s) }}">{{ s|capitalize if s == 'all' else s }}</a> {% endfor %}</nav>
 <section class="panel"><div class="table-wrap"><table class="data compact">
     <thead><tr><th>Cheque</th><th>Customer</th><th>Drawer &amp; bank</th><th class="num">Amount</th><th>Clears on</th><th>Status</th><th></th></tr></thead><tbody>
-    {% for q in rows %}<tr><td><strong>{{ q.cheque_no }}</strong><br><span class="small muted">{{ q.ref }} &middot; dated {{ q.cheque_date }}</span></td>
+    {% for q in rows %}<tr><td><strong>{{ q.cheque_no }}</strong><br><span class="small muted">{{ q.ref }} &middot; dated {{ q.cheque_date }}</span>
+        {% if q.micr %}<br><span class="small mono" title="MICR line">MICR {{ q.micr }}</span>{% if q.image_doc %} <a class="small" href="{{ url_for('office_document', doc_id=q.image_doc) }}" target="_blank">picture</a>{% endif %}
+        {% elif q.status == 'In clearing' %}<details class="small"><summary>MICR line &amp; picture</summary>
+            <form method="post" enctype="multipart/form-data" action="{{ url_for('office_cheque_micr', qid=q.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input name="micr" class="mono" placeholder="{{ q.cheque_no or '123456' }} 110002001 004512 31" aria-label="MICR line" required><input type="file" name="image" accept=".jpg,.jpeg,.png,.pdf" aria-label="Picture of the cheque"><button class="btn btn-outline btn-sm">Check</button></form></details>{% endif %}</td>
         <td><a href="{{ url_for('office_customer', cid=q.customer_id) }}">{{ q.full_name }}</a><br><span class="small muted">{{ q.account_number }}</span></td>
         <td>{{ q.drawer_name }}<br><span class="small muted">{{ q.drawee_bank }}</span></td><td class="num">{{ q.amount|money(q.currency) }}</td><td>{{ q.clear_on }}</td>
         <td><span class="badge {{ 'ok' if q.status == 'Cleared' else 'bad' if q.status == 'Returned' else 'warn' }}">{{ q.status }}</span>{% if q.reason %}<br><span class="small">{{ q.reason }}</span>{% endif %}</td>

@@ -1,5 +1,5 @@
 """
-insights.py - where my money goes, and monthly budgets (version 4).
+insights.py - where my money goes, and monthly budgets (version 1.4).
 
 Every debit already has a category (Transfer, Bill payment, Card payment, Withdrawal, Charges ...).
 The Insights page adds up this month's spending by category and compares it with the last 3 months.

@@ -1,5 +1,5 @@
 """
-nameenquiry.py - the receiver's name appears by itself while a transfer is typed (version 5).
+nameenquiry.py - the receiver's name appears by itself while a transfer is typed (version 1.5).
 
 Real payment systems answer the question "whose account is this?" before the money is sent:
 India's IMPS/UPI show the account holder's name, Nigeria's NIP has a "name enquiry", the United
@@ -14,7 +14,7 @@ Kingdom checks the typed name ("Confirmation of Payee") and the EU does the same
 Other banks are a SANDBOX like the rest of the payments: the "directory" of the other banks is
 made up, but always gives the same answer for the same account (the name is chosen from name
 lists of the account's country with a hash of the account number). The rules of the sandbox stay
-the same as in version 3: an account ending in 0000, or a UPI ID starting with "fail", is closed.
+the same as in version 1.3: an account ending in 0000, or a UPI ID starting with "fail", is closed.
 
 Because a name enquiry tells who owns an account, it needs a signed-in customer or worker and is
 limited to a few lookups a minute (rate limit "name_enquiry").

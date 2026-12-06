@@ -1,0 +1,42 @@
+{% extends "netbanking/layout.html" %}
+{% block title %}Rewards, EMI & virtual cards{% endblock %}
+{% block nb_content %}
+<div class="nb-title"><div><h1>Rewards, EMI &amp; virtual cards</h1><p class="muted small">Extras of your PyBank credit card. <a href="{{ url_for('nb_credit_card') }}">Back to the credit card</a></p></div></div>
+{% if not card or card.status != 'Active' %}<section class="panel"><p>You need an active credit card for these extras. <a href="{{ url_for('nb_credit_card') }}">Apply for a credit card</a>.</p></section>{% else %}
+{% if new_card %}
+<section class="panel vcard-new"><h2>Your new virtual card</h2><p class="small">Write it down now: for your safety PyBank shows the full number and the CVV only once.</p>
+    <div class="vcard"><span class="vc-num">{{ new_card.number[:4] }} {{ new_card.number[4:8] }} {{ new_card.number[8:12] }} {{ new_card.number[12:] }}</span><span>Valid until {{ new_card.expires }}</span><span>CVV {{ new_card.cvv }}</span></div>
+    <p class="small">Try it in the <a href="{{ url_for('sandbox_shop') }}">sandbox shop</a>.</p></section>
+{% endif %}
+<div class="dash-grid">
+<section class="panel"><h2>&#11088; Reward points</h2>
+    <p class="big-num">{{ points }} <small>points</small></p>
+    <p class="small muted">1 point for every ₹100 you spend. 100 points = {{ (100 * point_value)|money('INR') }} off your card balance.</p>
+    <form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="redeem">
+        <label for="rp">Points</label><input id="rp" type="number" name="points" min="100" max="{{ points }}" step="1" value="{{ points if points >= 100 else 100 }}">
+        <button class="btn btn-primary btn-sm" {{ 'disabled' if points < 100 }}>Redeem</button></form>
+</section>
+<section class="panel"><h2>&#128179; Virtual cards</h2>
+    <p class="small muted">A separate card number only for online shops, with its own spending limit inside your credit limit. Close it after a single purchase if you like.</p>
+    <div class="table-wrap"><table class="data compact"><thead><tr><th>Card</th><th class="num">Spent / limit</th><th>Status</th></tr></thead><tbody>
+    {% for v in vcards %}<tr><td class="nowrap">&bull;&bull;&bull;&bull; {{ v.last4 }}<br><small class="muted">until {{ v.expires }}</small></td><td class="num nowrap">{{ v.spent|money('INR') }}<br><small class="muted">of {{ v.spend_limit|money('INR') }}</small></td><td><span class="badge st-{{ v.status|lower }}">{{ v.status }}</span>
+        {% if v.status == 'Active' %}<form method="post" class="vc-close"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="close_virtual"><input type="hidden" name="id" value="{{ v.id }}"><button class="btn btn-outline btn-sm">Close</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted small">No virtual cards yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+    <form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="virtual">
+        <label for="vl">Limit (₹)</label><input id="vl" name="limit" inputmode="decimal" value="5000" required><button class="btn btn-primary btn-sm">New virtual card</button></form>
+</section>
+</div>
+<section class="panel"><h2>&#128197; Pay a large purchase in EMI</h2>
+    <p class="small muted">Purchases of ₹5,000 or more from the last 30 days can be paid in 3, 6 or 12 monthly instalments. The purchase leaves your card balance at once; every month one instalment comes back into it.</p>
+    {% for o in options %}<form method="post" class="emi-row"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="emi"><input type="hidden" name="tx" value="{{ o.id }}">
+        <span><strong>{{ o.merchant }}</strong> &middot; {{ o.amount|money('INR') }} <small class="muted">{{ o.created_at|nicedate }}</small></span>
+        <select name="months" aria-label="Months">{% for m, e in o.plans.items() %}<option value="{{ m }}">{{ m }} months &middot; {{ e|money('INR') }} a month ({{ EMI_RATES[m] }}% a year)</option>{% endfor %}</select>
+        <button class="btn btn-primary btn-sm">Change to EMI</button></form>
+    {% else %}<p class="muted small">No purchase can be changed into EMI right now.</p>{% endfor %}
+    {% if plans %}<div class="table-wrap"><table class="data compact"><thead><tr><th>Plan</th><th class="num">Principal</th><th class="num">EMI</th><th>Paid</th><th>Next</th></tr></thead><tbody>
+    {% for p in plans %}<tr><td>{{ p.months }} months ({{ p.rate }}%)</td><td class="num">{{ p.principal|money('INR') }}</td><td class="num">{{ p.emi|money('INR') }}</td><td>{{ p.paid_months }} of {{ p.months }}</td><td class="small">{{ p.next_due if p.status == 'Active' else p.status }}</td></tr>{% endfor %}
+    </tbody></table></div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

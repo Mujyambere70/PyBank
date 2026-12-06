@@ -1,5 +1,5 @@
 """
-tools/release_check.py - the check that runs before every release of PyBank (version 4).
+tools/release_check.py - the check that runs before every release of PyBank (version 1.4).
 
 It makes a new temporary bank with the demo data, signs in as every kind of user (visitor, three customers,
 the administrator and one staff member of each job role), follows every link of every page and opens each

@@ -6,3 +6,5 @@ reportlab>=4.0            # monthly PDF e-statements and the interest certificat
 cryptography>=42          # Web Push notifications (encryption and VAPID signature)
 arabic-reshaper>=3.0      # Arabic letters joined correctly in PDF statements (version 4)
 python-bidi>=0.4          # right-to-left order of Arabic text in PDF statements (version 4)
+segno>=1.6              # QR codes of payment requests (1.6 launch part)
+defusedxml>=0.7

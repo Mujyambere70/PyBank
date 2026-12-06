@@ -1,5 +1,5 @@
 """
-deposits.py - recurring deposits and savings goals (version 5; "future scope" of version 4).
+deposits.py - recurring deposits and savings goals (version 1.5; "future scope" of version 1.4).
 
 Recurring deposit (RD): the customer saves the same amount every month for 6-36 months. The
 first instalment is paid when the RD is opened, the next ones are taken from the account on the

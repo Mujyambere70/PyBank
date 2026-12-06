@@ -1,4 +1,4 @@
-/* PyBank 6 - the chat assistant (history, confirm cards, suggestions, feedback), ability tick boxes,
+/* PyBank 1.6 - the chat assistant (history, confirm cards, suggestions, feedback), ability tick boxes,
    table filters, note counting for the cash drawer and nominee shares. No library. */
 (function () {
     'use strict';

@@ -1,8 +1,8 @@
 """
-abilities.py - the administrator manages every ability of every staff member (version 6).
+abilities.py - the administrator manages every ability of every staff member (version 1.6).
 
-In version 5 a person's abilities came from his job role; single abilities could be changed only on a
-"role / yes / no" page that was hard to find. Version 6 makes abilities the main tool:
+In version 1.5 a person's abilities came from his job role; single abilities could be changed only on a
+"role / yes / no" page that was hard to find. Version 1.6 makes abilities the main tool:
 
   * Person > Abilities: every ability is a tick box. Tick = the person has it, no tick = he has not,
     whatever his role says. PyBank remembers the difference from the role (added / taken away), so a
@@ -95,7 +95,7 @@ class AbilityAdminMixin:
                      "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (now() + "." + str(id(conn) % 997),))
 
     def add_v6_role_abilities(self):
-        """The starting roles get the new abilities of version 6 once (an older database had v5 roles)."""
+        """The starting roles get the new abilities of version 1.6 once (an older database had 1.5 roles)."""
         with self._connect() as conn:
             if conn.execute("SELECT 1 FROM settings WHERE key = 'roles_v6'").fetchone():
                 return

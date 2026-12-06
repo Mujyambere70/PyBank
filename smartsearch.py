@@ -1,5 +1,5 @@
 """
-smartsearch.py - one search box that understands people (version 5).
+smartsearch.py - one search box that understands people (version 1.5).
 
     * typing mistakes are corrected  ("withdrawl" -> "withdrawal", "trasnfer" -> "transfer"),
       with "Did you mean ...?" when the corrected words find more;

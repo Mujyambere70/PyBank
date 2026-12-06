@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Net Banking Login{% endblock %}
+{% block title %}Net Banking Login<script src="{{ url_for('static', filename='passkeys.js') }}" defer></script>
+{% endblock %}
 {% block content %}
 <section class="auth">
     <div class="wrap auth-grid">
@@ -20,6 +21,12 @@
 
             <button type="submit" class="btn btn-primary btn-block btn-lg">&#128274; Login securely</button>
             <p class="small center">New to PyBank? <a href="{{ url_for('register') }}">Open an account</a></p>
+            <div class="alt-login">
+                <button type="button" id="pkLogin" class="btn btn-outline btn-block" hidden>&#128273; Log in with a passkey (fingerprint or face)</button>
+                <p id="pkMsg" class="small" role="status"></p>
+                {% if SSO_PROVIDERS %}<p class="small muted center">or continue with</p>
+                <div class="sso-row">{% for p in SSO_PROVIDERS %}<a class="btn btn-outline btn-sm" href="{{ url_for('sso_start', provider=p.id) }}">{{ p.name }}</a>{% endfor %}</div>{% endif %}
+            </div>
 
             <div class="demo-box">
                 <strong>Demo accounts</strong> (password <code>Demo@1234</code>, PIN <code>2580</code>)<br>
@@ -38,4 +45,5 @@
         </aside>
     </div>
 </section>
+<script src="{{ url_for('static', filename='passkeys.js') }}" defer></script>
 {% endblock %}

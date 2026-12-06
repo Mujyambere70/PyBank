@@ -1,9 +1,9 @@
 """
-iso20022.py - payments abroad in the ISO 20022 message format (version 4).
+iso20022.py - payments abroad in the ISO 20022 message format (version 1.4).
 
-Version 3 sent SWIFT payments to an imaginary bank that answered by itself after one hour. Real banks
+Version 1.3 sent SWIFT payments to an imaginary bank that answered by itself after one hour. Real banks
 send their payments to the payment network in files of the ISO 20022 standard and receive a status
-report back. Version 4 works the same way (still with a test partner - no real network):
+report back. Version 1.4 works the same way (still with a test partner - no real network):
 
     pain.001.001.09  "Customer Credit Transfer Initiation": PyBank -> the network, one file with many
                      payments (SWIFT and SEPA). Bank staff create it in Back office -> Payments.
@@ -15,13 +15,15 @@ There is also a new rail, SEPA (euro payments inside the Single Euro Payments Ar
 the IBAN of a SEPA country, settled the same way.
 
 The setting "payments_mode" decides how SWIFT and SEPA payments finish:
-    sandbox   - the simulated partner answers after a while (as in version 3)
+    sandbox   - the simulated partner answers after a while (as in version 1.3)
     iso_files - they wait until a pain.002 status report is uploaded (or a test report is made)
 """
 
 import random
 import re
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405 - only to build files; reading uses defusedxml
+
+import defusedxml.ElementTree as SafeET
 from datetime import datetime
 from decimal import Decimal
 
@@ -156,7 +158,7 @@ def parse_pain002(text):
     if "<!DOCTYPE" in text or "<!ENTITY" in text:
         raise BankError("This file is not accepted (it contains a DOCTYPE).")
     try:
-        root = ET.fromstring(text.encode() if isinstance(text, str) else text)
+        root = SafeET.fromstring(text.encode() if isinstance(text, str) else text)
     except ET.ParseError:
         raise BankError("This is not an XML file.")
     local = lambda e: e.tag.rsplit("}", 1)[-1]               # noqa: E731

@@ -1,0 +1,19 @@
+{% extends "admin/layout.html" %}
+{% block title %}Official sanctions lists{% endblock %}
+{% block office_content %}
+<div class="nb-title"><div><h1>Official sanctions lists</h1><p class="muted small">The real lists of the UN Security Council and of the US Treasury (OFAC SDN), read from their own file formats. Loading a list replaces only the names of that list; the bank's own names stay. After every load all customers are screened again, and payments are checked as before.</p></div></div>
+<div class="dash-grid">
+{% for src, label, fmt in [('UN', 'UN Security Council consolidated list', 'XML (consolidated.xml)'), ('OFAC', 'OFAC Specially Designated Nationals', 'CSV (sdn.csv)')] %}
+<section class="panel"><h2>{{ label }}</h2>
+    <p class="small">Names: <strong>{{ s.get('sanctions_' ~ src|lower ~ '_count', '0') }}</strong> &middot; loaded: {{ s.get('sanctions_' ~ src|lower ~ '_at')|nicedate if s.get('sanctions_' ~ src|lower ~ '_at') else 'never' }}</p>
+    <form method="post" enctype="multipart/form-data" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="source" value="{{ src }}">
+        <label for="f-{{ src }}">File: {{ fmt }}</label><input id="f-{{ src }}" type="file" name="file" required><button class="btn btn-primary btn-sm">Load</button></form>
+</section>
+{% endfor %}
+</div>
+<section class="panel"><h2>Every day by itself</h2>
+<p class="small">When this is on, PyBank downloads both lists from their official addresses once a day (scsanctions.un.org and treasury.gov) and screens all customers again.</p>
+<form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="auto">
+    <label><input type="checkbox" name="on" value="1" {{ 'checked' if s.get('sanctions_auto') == '1' }}> Download the official lists every day</label>
+    <button class="btn btn-outline btn-sm">Save</button></form></section>
+{% endblock %}

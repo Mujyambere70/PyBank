@@ -1,7 +1,7 @@
 """
-api.py - a JSON API for a mobile app (version 4).
+api.py - a JSON API for a mobile app (version 1.4).
 
-Net Banking is a website; a phone app needs the same data as JSON. Version 4 adds /api/v1:
+Net Banking is a website; a phone app needs the same data as JSON. Version 1.4 adds /api/v1:
 
     POST   /api/v1/token                     customer ID + password (+ 6-digit code when two-factor login is on)
                                              -> a token for the app (valid 30 days)

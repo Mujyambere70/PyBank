@@ -3,7 +3,19 @@
 A complete **international** online banking web application built with **Python, Flask, HTML and CSS**
 (BCA project, Mujyambere Jean Michel, MMDU Mullana).
 
-**Version 6 (November 2026):** the administrator now **manages every ability himself**: one tick box per
+**Version 1.6 launch part (December 2026):** PyBank is ready for real customers. They log in with a
+**passkey** (fingerprint, face or phone screen lock, WebAuthn) or with **Google, Microsoft, Apple, Facebook, Yandex
+or GitHub**, and money still needs the transaction PIN. They **ask for money with a link or a QR code**, collect
+**reward points** on the credit card, change a big purchase into **EMI**, and make **virtual cards** for online
+shops. The bank gets **approval rules** ("manual entries from ₹2,00,000 need two checkers"), **several branches
+with their own vaults** and cash moves with three people, the **real UN and OFAC sanctions lists** (read from their
+own XML and CSV formats, downloaded every day when switched on), a **selfie check** for new accounts, the **MICR
+line** of cheques, a **weekly report** by email, and exchange rates refreshed during the day.
+
+**Version numbers:** from now on PyBank counts 1.1 → 1.10, then 2.1 → 2.10. The old versions 1 to 6 are now
+1.1 to 1.6, and this launch part belongs to 1.6.
+
+**Version 1.6 (November 2026):** the administrator now **manages every ability himself**: one tick box per
 ability for each person (no more "change the job role and hope"), **his own new abilities**, **any back-office
 page put behind any ability**, an **ability matrix** (all people × all abilities on one screen), **temporary
 abilities** that end by themselves, **copy abilities from a colleague** and **back to the role**, with the history
@@ -18,7 +30,7 @@ other banks held by the sanctions check**, **sanctions list import from CSV**, t
 table of the database, sort, pages, CSV download and upload, delete many), and the administrator edits all of
 his own details (also his branch) and sees **his own activity**.
 
-**Version 5:** a **real branch counter** - staff take cash deposits, pay out withdrawals (after
+**Version 1.5:** a **real branch counter** - staff take cash deposits, pay out withdrawals (after
 checking the identity document and the signature), make transfers, pay other banks, exchange money, open FDs and
 RDs and take EMIs **for the customer standing at the counter**, with a printed **counter receipt**, a **cash drawer**
 per teller (opened in the morning, counted in the evening, differences accepted by a supervisor) and the four-eyes
@@ -31,7 +43,7 @@ typing) and the **"Ask PyBank" assistant**; **recurring deposits** and **savings
 and a **risk rating** for every customer; **open banking** (OAuth 2.0 + PKCE, customer consent, read-only API);
 a **data manager** for every table of the site.
 
-**Version 4:** the whole public website is managed by bank staff (contacts, pages, FAQ, products,
+**Version 1.4:** the whole public website is managed by bank staff (contacts, pages, FAQ, products,
 branches & ATMs, banners, charges, pictures - with history and translations in 6 languages); one customer can keep
 **accounts in several currencies** and move money between them at the bank's buy / sell rates; **card controls**;
 **bills & standing instructions**; **insights & budgets**; **ISO 20022** payment files (pain.001 / pain.002) and SEPA;
@@ -40,7 +52,7 @@ and **dormant accounts**; signed-in **devices**, rate limits and a **status page
 **interest certificate**; a **JSON API** for a mobile app; Arabic PDF statements; savings **interest slabs**,
 **compound FD interest** and a **senior-citizen rate**; the back office in all 6 languages.
 
-**Version 3:** customers from any country, accounts in 8 currencies (₹ ₽ $ € £ ¥ AED RWF), the interface in the
+**Version 1.3:** customers from any country, accounts in 8 currencies (₹ ₽ $ € £ ¥ AED RWF), the interface in the
 6 UN languages (English, Русский, Français, Español, العربية, 中文), staff approval of new accounts and of
 changes of personal data, payments to other banks (IMPS / NEFT / UPI / SWIFT sandbox), credit score and loan
 documents, EMI auto-debit with late fee, monthly PDF e-statements and push notifications on the phone.
@@ -98,11 +110,11 @@ To start again with fresh demo data, delete `bank.db` and run `python app.py` ag
 
 ### Tests / Тесты
 ```bash
-python -m unittest discover -s tests -v      # 249 tests, SQLite
+python -m unittest discover -s tests -v      # 277 tests, SQLite
 # the same tests on PostgreSQL (the database is emptied - use a test database only!)
 TEST_DATABASE_URL=postgresql://user:pass@localhost/pybank_test python -m unittest discover -s tests
 python tools/release_check.py               # opens every page as 11 kinds of users and in 6 languages
-python tools/a11y_check.py path/to/axe.min.js   # WCAG 2.1 AA check with axe-core (49 pages)
+python tools/a11y_check.py path/to/axe.min.js   # WCAG 2.1 AA check with axe-core (59 pages)
 python tools/collect_strings.py --lang=ru   # texts that still have no translation
 ```
 
@@ -140,7 +152,49 @@ restore history.
 Without them, alerts are still saved and shown on the customer's **Alerts** page.
 The demo customers have made-up example.com addresses: the app never emails or texts customers on example domains.
 
-## Version 5 / Версия 5
+## Version 1.6 launch part / Запуск версии 1.6
+
+**Sign-in for customers / Вход для клиентов**
+- **Passkeys** (`passkeys.py`, `static/passkeys.js`): WebAuthn with ES256 and RS256 keys. The private key stays on
+  the phone; PyBank keeps the public key, checks every signature and the sign counter (a copied key is refused).
+  Adding a passkey needs the transaction PIN. Passkey login counts as the second step, so no SMS code is asked.
+- **Sign in with Google, Microsoft, Apple, Facebook, Yandex or GitHub** (`sso.py`): OAuth 2.0 with state and PKCE.
+  An account is linked only when the provider confirms the email and it is the customer's PyBank email. An unknown
+  email goes to *Open account* with the name and email filled in. Two-factor login and frozen accounts still apply.
+  Each button appears only when its keys are set as Fly secrets:
+  `GOOGLE_CLIENT_ID/SECRET`, `MICROSOFT_CLIENT_ID/SECRET`, `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`,
+  `APPLE_PRIVATE_KEY`, `FACEBOOK_CLIENT_ID/SECRET`, `YANDEX_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET`.
+  Redirect address: `https://michel-pybank.fly.dev/auth/sso/<provider>/callback`.
+- *Passkeys & sign-in* page in Net Banking: passkeys and linked accounts, remove or unlink.
+
+**Money / Деньги**
+- **Request money**: a link and a QR code (`/pay/<token>`, 1 to 30 days). The payer logs in and pays with his PIN;
+  the page shows only the first name and initial of the person who asks.
+- **Credit card extras**: 1 point for every ₹100, 100 points = ₹25 off the card balance; **EMI** for purchases from
+  ₹5,000 (3, 6 or 12 months at 13, 14 or 15% a year); up to 3 **virtual cards** with their own limit (the number and
+  CVV are shown once, only hashes are kept). A made-up *sandbox shop* tries them.
+
+**Back office / Бэк-офис**
+- **Approval rules** (ability `abilities.manage`): operation, currency, amount from which it applies, the ability
+  of the approvers and how many (1 to 3). Manual entries, branch cash moves and credit-limit changes follow them.
+  The **Approval queue** is open to all staff, but only people with the rule's ability can sign, the person who
+  asked never can, and nobody signs twice.
+- **Branches & cash** (`vault.manage`): Ambala (head office vault), Chandigarh Sector 17 and Krasnoyarsk. Cash
+  moves need a second signature (or the rule), and a third person confirms the arrival.
+- **Official sanctions lists** (`screening`): the UN Security Council consolidated list (XML) and OFAC SDN (CSV).
+  Loading one replaces only that list and screens all customers again; the daily job downloads both when it is on.
+- **Selfie check** (`applications`): the applicant may add a selfie; an officer compares it with the ID photo and
+  records *Same person*, *Unclear* or *Not the same person*.
+- **MICR line** of a cheque (`cheques.clear`): 6 + 9 + 6 + 2 digits, the cheque number must match, a picture can
+  be kept.
+- **Weekly report** (`reports.view`): numbers of the week, sent every Monday to the administrators.
+- Exchange rates are fetched again every 4 hours (setting `fx_refresh_hours`).
+
+**Checked before release / Проверено:** 277 tests on SQLite and PostgreSQL, `tools/release_check.py`
+(0 problems), axe WCAG 2.1 AA on 59 pages (0 problems), pyflakes and bandit on the new files, the new texts in
+all 6 languages, and the Net Banking header fixed for phones.
+
+## Version 1.5 / Версия 1.5
 
 **The counter - staff serve customers / Касса - сотрудники обслуживают клиентов.** Back office → **Counter**:
 find the customer (ID, account number, name with typos, phone), check the ID proof, then: cash **deposit**,
@@ -188,7 +242,7 @@ nightly **risk rating** (country, PEP, cash use, large transfers) that complianc
 banking** - partner apps registered by the bank, the customer agrees in Net Banking, OAuth 2.0 authorization
 code with PKCE (S256), read-only `/openbanking/v1/accounts`, 90-day consent, withdrawn in *Connected apps*.
 
-## Version 6 / Версия 6
+## Version 1.6 / Версия 1.6
 
 **Abilities - the administrator decides everything / Права - всё решает администратор.**
 - **Staff & abilities** shows for every person how many abilities he has, how many were given or taken away
@@ -233,7 +287,7 @@ a cheque book (money moves only with the PIN); staff open their cash drawer, fre
   column, pages of 50, **CSV download**, **CSV upload** that changes or adds records, **delete many**.
 - **My activity** for every staff member; the administrator also edits his own branch.
 
-## Version 4 / Версия 4
+## Version 1.4 / Версия 1.4
 
 **Website managed by staff / Сайт управляется сотрудниками.** Back office → **Website content**: contacts and
 short texts (phones, e-mail, hours, footer), pages (About, Terms, Privacy, Safe banking tips + new pages with a
@@ -269,12 +323,12 @@ person), **suspicious-activity flags** (large cash, structuring, pass-through, m
 accounts** (24 months without a customer transaction), **download my data** (JSON), an **interest certificate**
 (PDF, financial year), report a problem on a receipt (dispute) and a health page for staff.
 
-## International bank (version 3) / Международный банк (версия 3)
+## International bank (version 1.3) / Международный банк (версия 1.3)
 
 **Languages / Языки.** The globe menu at the top switches the whole site and Net Banking between the six
 official UN languages; Arabic is shown right to left. The choice is remembered for the customer, and alerts,
 emails and PDF statements use it too. Translations are in `translations/<lang>.json` (about 1,000 texts each);
-`i18n.py` translates every finished page. Since version 4 the back office is translated too (about 2,280 texts each).
+`i18n.py` translates every finished page. Since version 1.4 the back office is translated too (about 2,280 texts each).
 
 **Currencies / Валюты.** Every account has its own currency, chosen when it is opened. Anyone who opens an
 account with the **Russian** interface gets a **ruble (RUB)** account. Money and dates are written in the
@@ -291,7 +345,7 @@ language), the phone code of the country, postal-code checks and the right branc
 - Changes of personal data (name, email, phone, address, country, occupation) are requests: nothing changes
   until staff approve them. A new name needs an ID proof, a new address or country an address proof.
 
-**Version 3 extras / Дополнительно:**
+**Version 1.3 extras / Дополнительно:**
 - **Other banks** (sandbox, no real network): IMPS and UPI instant, NEFT in half-hourly batches, SWIFT abroad
   (IBAN checked with mod 97). An account ending in 0000 or a UPI ID starting with `fail` is "closed": the payment
   is returned and the money comes back. Staff see all payments in Back office → **Other-bank payments**.
@@ -379,61 +433,68 @@ banking_system/
 ├── otp.py            two-factor login codes (TOTP / HOTP, RFC 6238 / 4226) and the QR-code link
 ├── notify.py         email (Brevo API or SMTP) and SMS (Twilio) alerts, sent in the background
 ├── demo_data.py      demo customers + 6 months of transactions, FDs, a loan with EMIs, payees, requests, 2 staff
-├── demo_v4.py        version 4 demo: 5 staff with job roles, translations, USD / EUR accounts, card, bills, flags ...
-├── roles.py          job roles and the pages each role may open (v4)
-├── sitecontent.py    website content managed by staff: texts, pages, FAQ, products, branches, banners, charges (v4)
-├── wallets.py        accounts in several currencies, buy / sell rates, exchange between own accounts (v4)
-├── cards.py          debit-card controls and the sandbox card network (v4)
-├── iso20022.py       pain.001 payment files and pain.002 status reports (v4)
-├── mrz.py            passport / ID-card MRZ reading with ICAO 9303 check digits (v4)
-├── autopay.py        billers, bill payments and standing instructions (v4)
-├── insights.py       spending by category and monthly budgets (v4)
-├── compliance.py     suspicious-activity rules, dormant accounts, four-eyes rule (v4)
-├── devices.py        signed-in devices, rate limits, error log, health checks (v4)
-├── privacy.py        download my data, interest certificate (v4)
-├── api.py            JSON API /api/v1 with tokens and the OpenAPI description (v4)
-├── v4_views.py       the web pages of version 4 (public, Net Banking and back office)
-├── teller.py         the counter: work for the customer, cash drawers, counter receipts (v5)
-├── staffperm.py      job roles in the database, abilities per person, own limits, staff details and photo (v5)
-├── nameenquiry.py    the name of the account holder for PyBank, IMPS / NEFT, UPI, SWIFT, SEPA (v5)
-├── smartsearch.py    search with typo correction, synonyms in 6 languages and suggestions (v5)
-├── assistant.py      "Ask PyBank" - answers questions from the bank's data (v5)
-├── deposits.py       recurring deposits and savings goals (v5)
-├── screening.py      sanctions list, screening and customer risk rating (v5)
-├── openbanking.py    partner apps, consent, OAuth 2.0 + PKCE, read-only API (v5)
-├── datamanager.py    the data manager of the back office (v5)
-├── v5_views.py       the web pages of version 5
-├── demo_v5.py        version 5 demo: cash drawers, counter work, RD and goals, partner app, a sanctions match
-├── abilities.py      own abilities, page rules, tick boxes per person, matrix, temporary abilities (v6)
-├── vault.py          the branch vault, two signatures, note-by-note counting (v6)
-├── cheques.py        cheque deposits with clearing, nominees (v6)
-├── creditcard.py     credit card: application, limit, purchases, bills, payments (v6)
-├── chatbot.py        the chat assistant: memory, follow-ups, actions after confirmation, training (v6)
-├── v6_views.py       the web pages of version 6
-├── demo_v6.py        version 6 demo: vault, cheques, nominees, credit card, a held payment, chat, own ability
+├── demo_v4.py        version 1.4 demo: 5 staff with job roles, translations, USD / EUR accounts, card, bills, flags ...
+├── roles.py          job roles and the pages each role may open (1.4)
+├── sitecontent.py    website content managed by staff: texts, pages, FAQ, products, branches, banners, charges (1.4)
+├── wallets.py        accounts in several currencies, buy / sell rates, exchange between own accounts (1.4)
+├── cards.py          debit-card controls and the sandbox card network (1.4)
+├── iso20022.py       pain.001 payment files and pain.002 status reports (1.4)
+├── mrz.py            passport / ID-card MRZ reading with ICAO 9303 check digits (1.4)
+├── autopay.py        billers, bill payments and standing instructions (1.4)
+├── insights.py       spending by category and monthly budgets (1.4)
+├── compliance.py     suspicious-activity rules, dormant accounts, four-eyes rule (1.4)
+├── devices.py        signed-in devices, rate limits, error log, health checks (1.4)
+├── privacy.py        download my data, interest certificate (1.4)
+├── api.py            JSON API /api/v1 with tokens and the OpenAPI description (1.4)
+├── v4_views.py       the web pages of version 1.4 (public, Net Banking and back office)
+├── teller.py         the counter: work for the customer, cash drawers, counter receipts (1.5)
+├── staffperm.py      job roles in the database, abilities per person, own limits, staff details and photo (1.5)
+├── nameenquiry.py    the name of the account holder for PyBank, IMPS / NEFT, UPI, SWIFT, SEPA (1.5)
+├── smartsearch.py    search with typo correction, synonyms in 6 languages and suggestions (1.5)
+├── assistant.py      "Ask PyBank" - answers questions from the bank's data (1.5)
+├── deposits.py       recurring deposits and savings goals (1.5)
+├── screening.py      sanctions list, screening and customer risk rating (1.5)
+├── openbanking.py    partner apps, consent, OAuth 2.0 + PKCE, read-only API (1.5)
+├── datamanager.py    the data manager of the back office (1.5)
+├── v5_views.py       the web pages of version 1.5
+├── demo_v5.py        version 1.5 demo: cash drawers, counter work, RD and goals, partner app, a sanctions match
+├── abilities.py      own abilities, page rules, tick boxes per person, matrix, temporary abilities (1.6)
+├── vault.py          the branch vault, two signatures, note-by-note counting (1.6)
+├── cheques.py        cheque deposits with clearing, nominees (1.6)
+├── creditcard.py     credit card: application, limit, purchases, bills, payments (1.6)
+├── chatbot.py        the chat assistant: memory, follow-ups, actions after confirmation, training (1.6)
+├── v6_views.py       the web pages of version 1.6
+├── demo_v6.py        version 1.6 demo: vault, cheques, nominees, credit card, a held payment, chat, own ability
+├── launch.py         1.6 launch part: approval rules, branch vaults, sanctions lists, rewards, EMI, virtual cards,
+│                     payment requests, selfie check, MICR, weekly report (bank and office mixins)
+├── launch_views.py   the web pages of the launch part (sign-in, passkeys, requests, card extras, back office)
+├── sso.py            sign-in with Google, Microsoft, Apple, Facebook, Yandex and GitHub (OAuth 2.0 + PKCE)
+├── passkeys.py       passkeys (WebAuthn): options, signature check, sign counter
+├── demo_launch.py    launch demo: rules, a waiting approval, branch cash, points, a virtual card, a request
 ├── requirements.txt
 ├── Dockerfile, fly.toml, .github/workflows/fly-deploy.yml   Fly.io deployment
 ├── templates/
 │   ├── base.html             header, menu, footer
 │   ├── public/               index, about, rates, contact, faq, login, register, registered, error,
-│   │                         site_page, status, developers (v4), search (v5)
+│   │                         site_page, status, developers (1.4), search (1.5)
 │   ├── netbanking/           layout (sidebar), dashboard, account, money (deposit/withdraw),
 │   │                         transfer, transfer_confirm, receipt, statement, profile, security,
 │   │                         payees, fixed_deposits, requests, loans, loan, alerts,
-│   │                         accounts, card, bills, insights (v4); savings, search, assistant,
-│   │                         connected_apps, consent (v5); credit_card, nominees, cheques (v6)
+│   │                         accounts, card, bills, insights (1.4); savings, search, assistant,
+│   │                         connected_apps, consent (1.5); credit_card, nominees, cheques (1.6)
 │   └── admin/                back office: layout, login, dashboard, customers, customer, customer_new,
 │                             transactions, approvals, loans, requests, notices, staff, settings,
-│                             backups, database, audit, profile; v4: content*, media, billers, iso,
-│                             compliance, flag, dormant, checker, health, fx_history; v5: counter,
+│                             backups, database, audit, profile; 1.4: content*, media, billers, iso,
+│                             compliance, flag, dormant, checker, health, fx_history; 1.5: counter,
 │                             counter_customer, counter_receipt, till, tills, roles, staff_access,
-│                             screening, openbanking, data*, search, assistant; v6: abilities,
+│                             screening, openbanking, data*, search, assistant; 1.6: abilities,
 │                             abilities_matrix, vault, cheques, credit_cards, payment_holds,
 │                             assistant_train, profile_activity
 ├── static/
 │   ├── style.css
-│   ├── v5.js         search suggestions, name of the account holder (v5)
-│   ├── v6.js         the chat (history, confirm cards, suggestions, 👍/👎), ability tick boxes, note counting (v6)
+│   ├── v5.js         search suggestions, name of the account holder (1.5)
+│   ├── passkeys.js   adds a passkey and logs in with it (navigator.credentials)
+│   ├── v6.js         the chat (history, confirm cards, suggestions, 👍/👎), ability tick boxes, note counting (1.6)
 │   └── images/       all PNG / JPG (logo, hero, products, card, branch, security)
 └── tests/
     ├── test_bank.py  unit tests (classes, rules, limits, lockout, demo data)
@@ -448,6 +509,8 @@ banking_system/
     │                 drawers, name enquiry, smart search, assistant, RD and goals, screening, OAuth, data (59 tests)
     ├── test_v6.py    own abilities and page rules, tick boxes, matrix, temporary abilities, vault, cheques,
     │                 nominees, credit card, held payments, chat actions, data manager v2 (47 tests)
+    ├── test_launch.py  sign-in with other accounts, passkeys, approval rules, branches, UN and OFAC lists,
+    │                 rewards, EMI, virtual cards, payment requests, MICR, selfie, weekly report (28 tests)
     ├── support.py    test helpers (SQLite or TEST_DATABASE_URL)
     └── pgmini.py     tiny PostgreSQL client used only by the tests when psycopg is not installed
 ```

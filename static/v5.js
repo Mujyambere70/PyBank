@@ -1,4 +1,4 @@
-/* PyBank 5 - search suggestions, name lookup on transfer forms and the "Ask PyBank" chat. No library. */
+/* PyBank 1.5 - search suggestions, name lookup on transfer forms and the "Ask PyBank" chat. No library. */
 (function () {
     'use strict';
     var csrf = (document.querySelector('meta[name=csrf-token]') || {}).content || '';

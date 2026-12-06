@@ -1,0 +1,17 @@
+{% extends "admin/layout.html" %}
+{% block title %}Selfie check{% endblock %}
+{% block office_content %}
+<div class="nb-title"><div><h1>Selfie check: {{ customer.full_name }} ({{ customer.customer_id }})</h1><p class="muted small">Compare the face on the ID document with the selfie the applicant took. Look at the shape of the face, the eyes, the nose and the ears, not at the hair or glasses. PyBank does not decide this by itself.</p></div></div>
+<div class="face-grid">
+    <figure class="panel"><figcaption>ID document</figcaption>{% if idproof and idproof.mime != 'application/pdf' %}<img src="{{ url_for('office_document', doc_id=idproof.id) }}" alt="ID document of the applicant">{% elif idproof %}<a href="{{ url_for('office_document', doc_id=idproof.id) }}">Open the PDF</a>{% else %}<p class="muted">No ID document.</p>{% endif %}</figure>
+    <figure class="panel"><figcaption>Selfie</figcaption>{% if selfie %}<img src="{{ url_for('office_document', doc_id=selfie.id) }}" alt="Selfie of the applicant">{% else %}<p class="muted">No selfie.</p>{% endif %}</figure>
+</div>
+{% if last %}<p class="small">Last check: <strong>{{ last.result }}</strong> by {{ last.checked_by }} on {{ last.checked_at|nicedate }}{% if last.note %} ({{ last.note }}){% endif %}</p>{% endif %}
+{% if selfie %}
+<form method="post" class="panel inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="fc-note">Note</label><input id="fc-note" name="note" maxlength="120">
+    <button class="btn btn-primary btn-sm" name="result" value="Match">Same person</button>
+    <button class="btn btn-outline btn-sm" name="result" value="Unclear">Unclear</button>
+    <button class="btn btn-danger btn-sm" name="result" value="No match">Not the same person</button></form>
+{% endif %}
+{% endblock %}

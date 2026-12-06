@@ -1,4 +1,4 @@
-# Fly.io settings for PyBank (version 4).
+# Fly.io settings for PyBank (version 1.4).
 # The data lives in Neon PostgreSQL: set it once with
 #     fly secrets set DATABASE_URL="postgresql://..." --app michel-pybank
 # (type it in your own terminal - never paste the address in a chat or a file).

@@ -1,0 +1,58 @@
+Unlink	Отвязать	Délier	Desvincular	إلغاء الربط	取消关联
+Available: {0}. Log out and choose one on the login page.	Доступно: {0}. Выйдите и выберите сервис на странице входа.	Disponible : {0}. Déconnectez-vous et choisissez-en un sur la page de connexion.	Disponible: {0}. Cierre sesión y elija uno en la página de inicio.	المتاح: {0}. سجّل الخروج واختر أحدها في صفحة الدخول.	可用：{0}。请退出后在登录页选择。
+Never	Никогда	Jamais	Nunca	أبداً	从未
+QR code of the request	QR-код запроса	Code QR de la demande	Código QR de la solicitud	رمز QR للطلب	请求的二维码
+Your new request	Ваш новый запрос	Votre nouvelle demande	Su nueva solicitud	طلبك الجديد	您的新请求
+Send this link, or let the payer scan the code with the phone camera.	Отправьте эту ссылку или дайте плательщику отсканировать код камерой телефона.	Envoyez ce lien, ou laissez le payeur scanner le code avec l'appareil photo du téléphone.	Envíe este enlace o deje que el pagador escanee el código con la cámara del móvil.	أرسل هذا الرابط، أو دع الدافع يمسح الرمز بكاميرا الهاتف.	发送此链接，或让付款人用手机相机扫描二维码。
+Link of the request	Ссылка на запрос	Lien de la demande	Enlace de la solicitud	رابط الطلب	请求链接
+You need an active credit card for these extras.	Для этих возможностей нужна активная кредитная карта.	Il faut une carte de crédit active pour ces avantages.	Necesita una tarjeta de crédito activa para estos extras.	تحتاج إلى بطاقة ائتمانية نشطة لهذه المزايا.	使用这些附加功能需要一张有效的信用卡。
+Your new virtual card	Ваша новая виртуальная карта	Votre nouvelle carte virtuelle	Su nueva tarjeta virtual	بطاقتك الافتراضية الجديدة	您的新虚拟卡
+Write it down now: for your safety PyBank shows the full number and the CVV only once.	Запишите сейчас: ради безопасности PyBank показывает полный номер и CVV только один раз.	Notez-le maintenant : pour votre sécurité, PyBank n'affiche le numéro complet et le CVV qu'une seule fois.	Anótelo ahora: por su seguridad PyBank muestra el número completo y el CVV solo una vez.	دوّنها الآن: حفاظاً على أمانك يعرض PyBank الرقم الكامل ورمز CVV مرة واحدة فقط.	请立即记下：为了您的安全，PyBank 只显示一次完整卡号和 CVV。
+Valid until	Действует до	Valable jusqu'au	Válida hasta	صالحة حتى	有效期至
+Valid until {0}	Действует до {0}	Valable jusqu'au {0}	Válida hasta {0}	صالحة حتى {0}	有效期至 {0}
+Try it in the	Попробуйте её в	Essayez-la dans la	Pruébela en la	جرّبها في	可在以下位置试用：
+sandbox shop	тестовом магазине	boutique de test	tienda de pruebas	المتجر التجريبي	沙盒商店
+No purchase can be changed into EMI right now.	Сейчас нет покупок, которые можно перевести в рассрочку.	Aucun achat ne peut passer en mensualités pour le moment.	Ahora mismo no hay compras que se puedan pasar a cuotas.	لا يوجد حالياً شراء يمكن تحويله إلى أقساط.	目前没有可转为分期的消费。
+Plan	План	Plan	Plan	الخطة	方案
+Paid	Оплачено	Payé	Pagado	مدفوع	已付
+Next	Следующий	Suivant	Siguiente	التالي	下一期
+{0} months ({1}%)	{0} мес. ({1}%)	{0} mois ({1} %)	{0} meses ({1}%)	{0} أشهر ({1}%)	{0} 个月（{1}%）
+This request is {0}.	Статус запроса: {0}.	Cette demande est : {0}.	Esta solicitud está: {0}.	حالة هذا الطلب: {0}.	此请求状态：{0}。
+Operation	Операция	Opération	Operación	العملية	操作
+✔ Sign	✔ Подписать	✔ Signer	✔ Firmar	✔ توقيع	✔ 签字
+Recently approved	Недавно одобренные	Approuvées récemment	Aprobadas recientemente	المعتمدة مؤخراً	最近已批准
+Sign & send	Подписать и отправить	Signer et envoyer	Firmar y enviar	التوقيع والإرسال	签字并调出
+Confirm arrival	Подтвердить прибытие	Confirmer l'arrivée	Confirmar la llegada	تأكيد الوصول	确认到达
+File:	Файл:	Fichier :	Archivo:	الملف:	文件：
+Selfie check	Проверка селфи	Contrôle du selfie	Revisión del selfie	التحقق من السيلفي	自拍核验
+Selfie check: {0} ({1})	Проверка селфи: {0} ({1})	Contrôle du selfie : {0} ({1})	Revisión del selfie: {0} ({1})	التحقق من السيلفي: {0} ({1})	自拍核验：{0}（{1}）
+Compare the face on the ID document with the selfie the applicant took. Look at the shape of the face, the eyes, the nose and the ears, not at the hair or glasses. PyBank does not decide this by itself.	Сравните лицо на документе с селфи заявителя. Смотрите на форму лица, глаза, нос и уши, а не на причёску или очки. PyBank не решает это сам.	Comparez le visage de la pièce d'identité avec le selfie du demandeur. Regardez la forme du visage, les yeux, le nez et les oreilles, pas les cheveux ni les lunettes. PyBank ne décide pas cela tout seul.	Compare la cara del documento con el selfie del solicitante. Fíjese en la forma de la cara, los ojos, la nariz y las orejas, no en el pelo ni las gafas. PyBank no decide esto por sí solo.	قارن الوجه في وثيقة الهوية بصورة السيلفي التي التقطها مقدّم الطلب. انظر إلى شكل الوجه والعينين والأنف والأذنين، لا إلى الشعر أو النظارات. لا يقرر PyBank ذلك بنفسه.	将证件上的面孔与申请人的自拍进行比对。注意脸型、眼睛、鼻子和耳朵，而不是发型或眼镜。PyBank 不会自行做出判断。
+ID document	Документ	Pièce d'identité	Documento de identidad	وثيقة الهوية	身份证件
+ID document of the applicant	Документ заявителя	Pièce d'identité du demandeur	Documento del solicitante	وثيقة هوية مقدّم الطلب	申请人的身份证件
+Open the PDF	Открыть PDF	Ouvrir le PDF	Abrir el PDF	فتح ملف PDF	打开 PDF
+No ID document.	Документа нет.	Pas de pièce d'identité.	No hay documento.	لا توجد وثيقة هوية.	没有身份证件。
+Selfie of the applicant	Селфи заявителя	Selfie du demandeur	Selfie del solicitante	سيلفي مقدّم الطلب	申请人的自拍
+No selfie.	Селфи нет.	Pas de selfie.	No hay selfie.	لا توجد صورة سيلفي.	没有自拍。
+Last check:	Последняя проверка:	Dernier contrôle :	Última revisión:	آخر تحقق:	上次核验：
+Same person	Тот же человек	Même personne	Misma persona	الشخص نفسه	同一人
+Signed {0} of {1}.	Подписано {0} из {1}.	Signé {0} sur {1}.	Firmado {0} de {1}.	تم التوقيع {0} من {1}.	已签 {0}/{1}。
+Approved.	Одобрено.	Approuvé.	Aprobado.	تم الاعتماد.	已批准。
+Rejected.	Отклонено.	Rejeté.	Rechazado.	تم الرفض.	已拒绝。
+Redeemed as statement credit	Обменяно в счёт баланса	Utilisés comme crédit sur le relevé	Canjeado como abono en el extracto	استُبدلت كرصيد في الكشف	兑换为账单抵扣
+Reward credit	Зачисление бонусов	Crédit de récompense	Abono de recompensa	رصيد مكافأة	积分抵扣
+Moved to EMI	Переведено в рассрочку	Passé en mensualités	Pasado a cuotas	حُوّل إلى أقساط	已转分期
+Approval rule	Правило одобрения	Règle d'approbation	Regla de aprobación	قاعدة اعتماد	审批规则
+Approval rule deleted	Правило одобрения удалено	Règle d'approbation supprimée	Regla de aprobación eliminada	حُذفت قاعدة الاعتماد	审批规则已删除
+Approval rejected	Одобрение отклонено	Approbation rejetée	Aprobación rechazada	رُفض الاعتماد	审批被拒
+Approval signed	Одобрение подписано	Approbation signée	Aprobación firmada	وُقّع الاعتماد	审批已签字
+Credit limit (approved)	Кредитный лимит (одобрен)	Plafond de crédit (approuvé)	Límite de crédito (aprobado)	الحد الائتماني (معتمد)	信用额度（已批准）
+Branch vault opening cash	Начальная наличность хранилища отделения	Encaisse d'ouverture du coffre d'agence	Efectivo inicial de la bóveda de sucursal	النقد الافتتاحي لخزنة الفرع	网点金库初始现金
+Branch cash asked	Запрошены наличные для отделения	Espèces d'agence demandées	Efectivo de sucursal solicitado	طُلب نقد للفرع	已申请网点现金
+Waiting approval	Ждёт одобрения	En attente d'approbation	Esperando aprobación	بانتظار الاعتماد	等待审批
+Branch cash sent	Наличные отделения отправлены	Espèces d'agence envoyées	Efectivo de sucursal enviado	أُرسل نقد الفرع	网点现金已调出
+In transit	В пути	En route	En tránsito	في الطريق	在途
+Branch cash received	Наличные отделения получены	Espèces d'agence reçues	Efectivo de sucursal recibido	استُلم نقد الفرع	网点现金已收到
+Face check	Проверка лица	Contrôle du visage	Revisión facial	التحقق من الوجه	人脸核验
+Cheque MICR	MICR чека	MICR du chèque	MICR del cheque	MICR الشيك	支票 MICR
+Received	Получено	Reçu	Recibido	مستلم	已收到
+Requested	Запрошено	Demandé	Solicitado	مطلوب	已申请

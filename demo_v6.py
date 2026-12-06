@@ -1,5 +1,5 @@
 """
-demo_v6.py - demo content for the version 6 pages (runs once, also on an existing online database).
+demo_v6.py - demo content for the version 1.6 pages (runs once, also on an existing online database).
 
 Made-up data only: a vault top-up waiting for a second person, two cheques (one in clearing, one
 returned), nominees, a credit card with a bill and one new application, a payment held by the sanctions

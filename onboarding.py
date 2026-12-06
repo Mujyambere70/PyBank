@@ -13,7 +13,7 @@ import world
 from core import BankError, now
 from world import format_money
 
-DOC_KINDS = ["ID proof", "Address proof", "Income proof", "Other"]
+DOC_KINDS = ["ID proof", "Address proof", "Income proof", "Selfie", "Other"]       # Selfie: 1.6 launch part
 DOC_MAX_BYTES = 2 * 1024 * 1024                     # 2 MB per file
 FILE_TYPES = [(b"%PDF-", "application/pdf", ".pdf"), (b"\x89PNG\r\n\x1a\n", "image/png", ".png"),
               (b"\xff\xd8\xff", "image/jpeg", ".jpg")]

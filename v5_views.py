@@ -1,5 +1,5 @@
 """
-v5_views.py - the web pages of version 5.
+v5_views.py - the web pages of version 1.5.
 
 Back office   Counter (cash deposit / withdrawal, transfers, other banks, exchange, deposits, EMI)
               with counter receipts, My cash drawer and All cash drawers, Staff & roles (roles in the
@@ -238,7 +238,7 @@ def register(app, bank, office, h):
     # =====================================================================
 
     h.setdefault("docs", {}).update(public_docs=public_docs, netbanking_docs=netbanking_docs, office_docs=office_docs,
-                                    tr_answer=tr_answer)                       # used by the v6 chat assistant
+                                    tr_answer=tr_answer)                       # used by the 1.6 chat assistant
 
     @app.route("/search")
     def site_search():
@@ -552,7 +552,7 @@ def register(app, bank, office, h):
                     t = next((x for x in office.my_tills(me) if str(x["id"]) == f.get("id")), None)
                     if t is None:
                         raise BankError("Cash drawer not found.")
-                    notes, by_notes = count_notes(t["currency"], f)           # v6: counted note by note
+                    notes, by_notes = count_notes(t["currency"], f)           # 1.6: counted note by note
                     if notes:
                         counted = by_notes
                     else:
@@ -636,7 +636,7 @@ def register(app, bank, office, h):
             return redirect(url_for("office_staff_access", sid=sid))
         r = office.job_roles()
         base = r.get(target.get("job_role") or "officer", {"abilities": set()})["abilities"]
-        grants = office.grants(sid)                                            # v6
+        grants = office.grants(sid)                                            # 1.6
         return office_page("staff_access.html", s=target, base=base, extra=roles.split_codes(target.get("extra_abilities")),
                            denied=roles.split_codes(target.get("denied_abilities")), job_roles=r, grants=grants,
                            grant_codes={g["ability"] for g in grants if not g["expired"]},

@@ -1,4 +1,4 @@
-"""Tests for version 5: staff work at the counter (cash in and out, transfers, other banks, exchange,
+"""Tests for version 1.5: staff work at the counter (cash in and out, transfers, other banks, exchange,
 deposits, EMIs) with cash drawers and the four-eyes rule; job roles and abilities managed by the
 administrator; staff personal details and photo; the name of the account holder shown while typing
 (name enquiry) for PyBank, IMPS/NEFT, UPI, SWIFT and SEPA; one smart search with typo correction,

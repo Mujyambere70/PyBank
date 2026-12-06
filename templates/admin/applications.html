@@ -21,6 +21,7 @@
         </table>
         <div><b class="small">Documents</b>
             {% for d in r.documents %}<div><a href="{{ url_for('office_document', doc_id=d.id) }}" target="_blank">{{ d.kind }}: {{ d.filename }}</a> <small class="muted">{{ '{:,.0f}'.format(d.size / 1024) }} KB</small></div>{% else %}<p class="small out">No document!</p>{% endfor %}
+            {% if r.documents|selectattr('kind', 'equalto', 'Selfie')|list %}<div><a class="btn btn-ghost btn-sm" href="{{ url_for('office_face_check', cid=r.customer_id) }}">&#128373; Compare the selfie with the ID</a></div>{% endif %}
             <b class="small" style="display:block;margin-top:8px">MRZ check</b>
             {% for m in mrz_checks(r.customer_id) %}<div class="small"><span class="badge {{ 'ok' if m.ok else 'st-rejected' }}">{{ 'Correct' if m.ok else 'Problems' }}</span> {{ m.doc_type }} ...{{ m.doc_end }} ({{ m.nationality }}) &middot; {{ m.checked_by }}{% if m.problems %}<br>{{ m.problems }}{% endif %}</div>
             {% else %}<p class="small muted">Not checked yet.</p>{% endfor %}

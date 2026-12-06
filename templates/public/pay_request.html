@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Payment request{% endblock %}
+{% block content %}
+<section class="auth"><div class="wrap auth-grid">
+<div class="auth-card">
+    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" class="auth-logo">
+    <h1>Payment request</h1>
+    <p class="muted">{{ r.payee }} asks you to pay</p>
+    <p class="pay-amount">{{ r.amount|money(r.currency) }}</p>
+    {% if r.note %}<p>For: <strong>{{ r.note }}</strong></p>{% endif %}
+    {% if r.status != 'Open' %}<p class="badge st-{{ r.status|lower }}">This request is {{ r.status|lower }}.</p>
+    {% elif accounts %}
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="pay-from">Pay from</label><select id="pay-from" name="account">{% for a in accounts if a.currency == r.currency and a.status == 'Active' %}<option value="{{ a.number }}">{{ a.number }} &middot; {{ a.balance|money(a.currency) }}</option>{% endfor %}</select>
+        <label for="pay-pin">Transaction PIN</label><input id="pay-pin" type="password" name="pin" inputmode="numeric" maxlength="6" required>
+        <button class="btn btn-primary btn-block">Pay {{ r.amount|money(r.currency) }}</button></form>
+    {% else %}
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary btn-block">Log in to pay</button></form>
+    <p class="small muted center">You need a PyBank account. The money goes to an account at PyBank.</p>
+    {% endif %}
+</div>
+<aside class="auth-side"><img src="{{ url_for('pay_request_qr', token=r.token) }}" alt="QR code of this request" width="220" height="220" class="qr-box">
+    <p class="small">Open this page on your phone by scanning the code. PyBank never asks for your password or PIN by message or phone call.</p></aside>
+</div></section>
+{% endblock %}

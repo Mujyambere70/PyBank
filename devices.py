@@ -1,5 +1,5 @@
 """
-devices.py - signed-in devices, rate limits and the health of the system (version 4).
+devices.py - signed-in devices, rate limits and the health of the system (version 1.4).
 
 Devices: every Net Banking login now has a row in `sessions` (a random id kept in the signed cookie).
 The Security page lists the phones and browsers that are signed in; the customer can sign out one of
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS error_log (
 # name -> (requests, window in seconds)
 LIMITS = {"login": (10, 600), "staff_login": (10, 600), "register": (5, 3600), "api_token": (10, 600),
           "api": (120, 60), "mrz": (20, 600),
-          "name_enquiry": (20, 60), "assistant": (30, 60)}                   # v5
+          "name_enquiry": (20, 60), "assistant": (30, 60)}                   # 1.5
 
 
 def device_name(user_agent):

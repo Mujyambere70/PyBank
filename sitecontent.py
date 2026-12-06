@@ -1,7 +1,7 @@
 """
-sitecontent.py - the bank's website is managed from the back office (version 4).
+sitecontent.py - the bank's website is managed from the back office (version 1.4).
 
-Until version 3 every text of the public website was written inside the HTML templates: the phone
+Until version 1.3 every text of the public website was written inside the HTML templates: the phone
 number, the address, the FAQ, the products on the home page, the branches, the service charges.
 To change one word a programmer had to edit a file and deploy again. Now the texts live in the
 database and a website editor changes them in Back office -> Website:
@@ -171,7 +171,7 @@ PICTURE_MAX = 1024 * 1024
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]{1,39}$")
 
-# ---------- the texts of version 3, used to fill an empty database ----------
+# ---------- the texts of version 1.3, used to fill an empty database ----------
 DEFAULT_TEXTS = {
     "care_phone": ("1800-000-7926", "Customer care phone (top bar, contact page)"),
     "care_hours": ("24x7", "Customer care hours"),
@@ -356,7 +356,7 @@ class SiteContentMixin:
     """Methods of Bank for the website texts."""
 
     def ensure_site_content(self):
-        """Fill the content tables once with the texts of version 3 (also for an existing online database)."""
+        """Fill the content tables once with the texts of version 1.3 (also for an existing online database)."""
         with self._connect() as conn:
             if conn.execute("SELECT COUNT(*) FROM site_texts").fetchone()[0]:
                 return False

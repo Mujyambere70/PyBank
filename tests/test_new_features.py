@@ -1,4 +1,4 @@
-"""Tests for version 2: staff approval of deposits/withdrawals, two-factor login (TOTP),
+"""Tests for version 1.2: staff approval of deposits/withdrawals, two-factor login (TOTP),
 loans with EMI, transaction alerts, quarterly savings interest, backups and restore."""
 
 import os

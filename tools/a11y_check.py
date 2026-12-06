@@ -1,5 +1,5 @@
 """
-tools/a11y_check.py - accessibility audit of PyBank with axe-core (version 4).
+tools/a11y_check.py - accessibility audit of PyBank with axe-core (version 1.4).
 
     npm pack axe-core@4.10.2 && tar xzf axe-core-4.10.2.tgz         (once, outside the project)
     python tools/a11y_check.py path/to/package/axe.min.js [report.json]
@@ -24,11 +24,13 @@ os.environ.pop("DATABASE_URL", None)
 logging.disable(logging.CRITICAL)
 
 PAGES = [("guest", u) for u in ("/", "/about", "/rates", "/faq", "/contact", "/status", "/developers",
-                                "/page/privacy", "/page/terms", "/login", "/open-account")] + \
+                                "/page/privacy", "/page/terms", "/login", "/open-account", "/sandbox/shop")] + \
         [("customer", u) for u in ("/netbanking", "/netbanking/accounts", "/netbanking/card", "/netbanking/bills",
                                    "/netbanking/insights", "/netbanking/security", "/netbanking/e-statements",
                                    "/netbanking/transfer", "/netbanking/transfer/other-bank",
-                                   "/netbanking/fixed-deposits", "/netbanking/statement", "/netbanking/profile")] + \
+                                   "/netbanking/fixed-deposits", "/netbanking/statement", "/netbanking/profile",
+                                   "/netbanking/sign-in-methods", "/netbanking/request-money",
+                                   "/netbanking/credit-card/extras")] + \
         [("admin", u) for u in ("/admin", "/admin/customers", "/admin/customers/PB10000001", "/admin/applications",
                                 "/admin/content", "/admin/content/pages/about", "/admin/content/items/faq",
                                 "/admin/content/items/branch", "/admin/content/items/banner",
@@ -36,7 +38,9 @@ PAGES = [("guest", u) for u in ("/", "/about", "/rates", "/faq", "/contact", "/s
                                 "/admin/content/translate/faq/1", "/admin/media", "/admin/content/billers",
                                 "/admin/payments/iso", "/admin/compliance", "/admin/compliance/1", "/admin/dormant",
                                 "/admin/checker", "/admin/health", "/admin/staff", "/admin/settings",
-                                "/admin/fx/history", "/admin/notices", "/admin/backups", "/admin/audit")]
+                                "/admin/fx/history", "/admin/notices", "/admin/backups", "/admin/audit",
+                                "/admin/approval-rules", "/admin/approval-queue", "/admin/branches",
+                                "/admin/official-lists", "/admin/weekly-report", "/admin/face-check/PB10000003")]
 USERS = {"customer": ("/login", "PB10000001", "Demo@1234"), "admin": ("/admin/login", "EMP001", "Admin@1234")}
 
 

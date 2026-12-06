@@ -1,5 +1,5 @@
 """
-mrz.py - checking the machine-readable zone (MRZ) of a passport or ID card (version 4).
+mrz.py - checking the machine-readable zone (MRZ) of a passport or ID card (version 1.4).
 
 The MRZ is the block of letters at the bottom of a passport photo page (ICAO Document 9303):
 

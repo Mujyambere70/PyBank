@@ -1,8 +1,8 @@
-"""Tests for version 6: abilities fully managed by the administrator (own abilities, page rules, tick
+"""Tests for version 1.6: abilities fully managed by the administrator (own abilities, page rules, tick
 boxes for one person, the ability matrix, temporary abilities, copy and reset), the branch vault with
 two signatures and note counting, cheque deposits with clearing, nominees, the credit card, payments
 held by the sanctions check, sanctions list import, the chat assistant that remembers and does things
-after a confirmation, the data manager v2 (every table, sort, pages, CSV out and in, delete many), the
+after a confirmation, the data manager 1.2 (every table, sort, pages, CSV out and in, delete many), the
 administrator's own details and activity."""
 
 import io
@@ -499,7 +499,7 @@ class TestChat(V6Base):
         self.assertTrue(r.get_json()["text"])
 
 
-# =========================================================================== data manager v2
+# =========================================================================== data manager 1.2
 
 class TestDataManager(V6Base):
     def test_read_only_tables_sort_and_pages(self):

@@ -205,7 +205,7 @@ class BankAdmin:
     # ================================================================ customers
 
     def customers(self, q="", status=""):
-        """One row per customer with the main account (version 4: other currency accounts are counted)."""
+        """One row per customer with the main account (version 1.4: other currency accounts are counted)."""
         sql = ("SELECT c.*, a.number, a.type AS account_type, a.balance, a.status AS account_status, a.currency, "
                "(SELECT COUNT(*) FROM service_requests r WHERE r.customer_id = c.customer_id AND r.status = 'Open') "
                "AS open_requests, (SELECT COUNT(*) FROM accounts x WHERE x.customer_id = c.customer_id) - 1 "
@@ -464,7 +464,7 @@ class BankAdmin:
 
 
 class BackOffice(BankAdmin):
-    """New back-office work in version 2: approvals, loans, two-factor login, interest, backups."""
+    """New back-office work in version 1.2: approvals, loans, two-factor login, interest, backups."""
 
     # ================================================================ deposit / withdrawal approvals
 
@@ -595,9 +595,9 @@ class BackOffice(BankAdmin):
         self.bank.save_backup("before restore", by["full_name"])     # safety copy of the data we replace
         counts = self.bank.import_data(data)
         if hasattr(self, "ensure_roles"):
-            self.ensure_roles()                       # v5: an older backup has no job_roles table rows
+            self.ensure_roles()                       # 1.5: an older backup has no job_roles table rows
         self.bank.ensure_sanctions_list()
-        if hasattr(self, "load_abilities"):           # v6: own abilities, page rules and the vault of the backup
+        if hasattr(self, "load_abilities"):           # 1.6: own abilities, page rules and the vault of the backup
             self.add_v6_role_abilities()
             self.load_abilities()
             self.ensure_vault()
@@ -608,7 +608,7 @@ class BackOffice(BankAdmin):
 
 
 class InternationalOffice(BackOffice):
-    """Version 3: account applications, changes of personal data, payments to other banks, exchange rates."""
+    """Version 1.3: account applications, changes of personal data, payments to other banks, exchange rates."""
 
     def decide_application(self, by, cid, approve, reason=""):
         row = self.bank.decide_customer(cid, approve, by["full_name"], reason)

@@ -1,5 +1,5 @@
 """
-v4_views.py - the web pages of version 4 and the back-office class with the new staff work.
+v4_views.py - the web pages of version 1.4 and the back-office class with the new staff work.
 
 Public website   /page/<slug>, /media/<id>, /status, /health, /developers (+ the old pages now read the
                  database: home, about, rates, contact, faq)
@@ -32,8 +32,9 @@ from iso20022 import OK_CODES, REJECT_REASONS
 from privacy import financial_year
 from staffperm import StaffPermMixin
 from teller import TellerMixin
-from abilities import AbilityAdminMixin          # v6
-from vault import VaultMixin                     # v6
+from abilities import AbilityAdminMixin          # 1.6
+from vault import VaultMixin                     # 1.6
+from launch import LaunchOfficeMixin             # 1.6 launch part
 from wallets import MAX_EXTRA
 from world import format_money
 
@@ -54,8 +55,8 @@ CONTENT_KINDS = {"faq": "FAQ", "product": "Products", "branch": "Branches & ATMs
                  "charge": "Service charges"}
 
 
-class Office(VaultMixin, AbilityAdminMixin, TellerMixin, StaffPermMixin, CheckerOffice, InternationalOffice):
-    """The back office of version 4: everything of version 3 + the four-eyes rule, job roles, languages."""
+class Office(LaunchOfficeMixin, VaultMixin, AbilityAdminMixin, TellerMixin, StaffPermMixin, CheckerOffice, InternationalOffice):
+    """The back office of version 1.4: everything of version 1.3 + the four-eyes rule, job roles, languages."""
 
     def overview(self):
         o = super().overview()
@@ -68,14 +69,14 @@ class Office(VaultMixin, AbilityAdminMixin, TellerMixin, StaffPermMixin, Checker
             o["aml_open"] = q("SELECT COUNT(*) FROM aml_flags WHERE status = 'Open'")
             o["checker_waiting"] = q("SELECT COUNT(*) FROM pending_entries WHERE status = 'Waiting'")
             o["dormant"] = q("SELECT COUNT(*) FROM accounts WHERE status = 'Dormant'")
-            o["till_differences"] = q("SELECT COUNT(*) FROM tills WHERE status = 'Difference'")              # v5
-            o["screening_open"] = q("SELECT COUNT(*) FROM screening_hits WHERE status = 'Open'")            # v5
+            o["till_differences"] = q("SELECT COUNT(*) FROM tills WHERE status = 'Difference'")              # 1.5
+            o["screening_open"] = q("SELECT COUNT(*) FROM screening_hits WHERE status = 'Open'")            # 1.5
             o["counter_today"] = q("SELECT COUNT(*) FROM counter_ops WHERE created_at >= ?", date.today().isoformat())
             o["iso_waiting"] = q("SELECT COUNT(*) FROM external_transfers WHERE status = 'Processing' "
                                  "AND rail IN ('SWIFT', 'SEPA') AND iso_file = ''")
             o["extra_accounts"] = q("SELECT COUNT(*) FROM accounts a WHERE a.opened_at > (SELECT MIN(opened_at) "
                                     "FROM accounts x WHERE x.customer_id = a.customer_id)")
-            o["vault_waiting"] = q("SELECT COUNT(*) FROM vault_moves WHERE status = 'Waiting'")              # v6
+            o["vault_waiting"] = q("SELECT COUNT(*) FROM vault_moves WHERE status = 'Waiting'")              # 1.6
             o["cheques_clearing"] = q("SELECT COUNT(*) FROM cheques WHERE status = 'In clearing'")
             o["cc_applied"] = q("SELECT COUNT(*) FROM credit_cards WHERE status = 'Applied'")
             o["holds"] = q("SELECT COUNT(*) FROM payment_holds WHERE status = 'Held'")
@@ -108,7 +109,7 @@ class Office(VaultMixin, AbilityAdminMixin, TellerMixin, StaffPermMixin, Checker
             for k, v in values.items():
                 conn.execute("INSERT INTO settings (key, value) VALUES (?, ?) "
                              "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (k, v))
-            self.audit(conn, by, "Bank settings changed (v4)", "", ", ".join(f"{k}={v}" for k, v in values.items()))
+            self.audit(conn, by, "Bank settings changed (1.4)", "", ", ".join(f"{k}={v}" for k, v in values.items()))
 
     def card_test(self, by, cid, form):
         acc = self.bank.get_account(cid)
@@ -203,7 +204,7 @@ def register(app, bank, office, h):
 
     @app.route("/health")
     def health():
-        h_ = bank.health()
+        h_ = dict(bank.health(), version=app.config.get("VERSION", ""))
         return jsonify(h_), (200 if h_["status"] != "down" else 503)
 
     @app.route("/status")
@@ -740,7 +741,7 @@ def register(app, bank, office, h):
         return office_page("health.html", h=bank.health(), blocks=bank.rate_report(), errors=bank.errors(),
                            LIMITS=__import__("devices").LIMITS)
 
-    # ----- settings (v4 part), staff roles, card test -----
+    # ----- settings (1.4 part), staff roles, card test -----
 
     @app.route("/admin/settings/v4", methods=["POST"])
     @staff_required()

@@ -1,5 +1,5 @@
 """
-openbanking.py - open banking with the customer's consent (version 5; "future scope" of version 4).
+openbanking.py - open banking with the customer's consent (version 1.5; "future scope" of version 1.4).
 
 Another company's app (a budgeting app, an accounting program) may read a customer's account only
 when the customer agrees. PyBank does this the way open-banking rules ask, with OAuth 2.0

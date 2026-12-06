@@ -7,7 +7,7 @@ and emails it when an email service is configured. Statements can also be made f
 
 The PDF is drawn with reportlab and the DejaVu Sans font (it has ₹, ₽ and Cyrillic letters).
 Labels are in the customer's language. Chinese text uses the WenQuanYi Zen Hei font (only the characters PyBank needs).
-Arabic (version 4): Arabic letters change their shape by their place in the word and are written right to left.
+Arabic (version 1.4): Arabic letters change their shape by their place in the word and are written right to left.
 `shape()` joins the letters (arabic-reshaper) and puts them in the order of the screen (python-bidi), so the
 PDF shows real Arabic words (the layout of the page stays the same as in the other languages).
 """
@@ -181,7 +181,7 @@ def build_pdf(customer, account, rows, opening, closing, year, month, lang="en")
 class StatementsMixin:
 
     def statement_pdf(self, cid, year, month, lang=None, number=None):
-        """PDF statement of one month for one customer (made on demand); any of his accounts (v4)."""
+        """PDF statement of one month for one customer (made on demand); any of his accounts (1.4)."""
         if not (1 <= int(month) <= 12) or not (2000 <= int(year) <= date.today().year):
             raise BankError("Please choose a valid month.")
         year, month = int(year), int(month)

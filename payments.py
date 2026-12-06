@@ -5,9 +5,9 @@ payments.py - money that leaves PyBank (mixin class used by Bank), in a SANDBOX:
     UPI    instant, to a UPI ID like name@bank, rupee accounts, up to ₹1,00,000 per payment
     NEFT   India, rupee accounts, settled in half-hourly batches
     SWIFT  any country, any currency, settled after about one hour in this sandbox
-    SEPA   (version 4) euro payments to an IBAN in the Single Euro Payments Area, from EUR accounts
+    SEPA   (version 1.4) euro payments to an IBAN in the Single Euro Payments Area, from EUR accounts
 
-Version 4: SWIFT and SEPA payments can also be finished with ISO 20022 files (see iso20022.py).
+Version 1.4: SWIFT and SEPA payments can also be finished with ISO 20022 files (see iso20022.py).
 
 No real payment network is called. The other bank is simulated:
     * a beneficiary account number ending in 0000, or a UPI ID starting with "fail",
@@ -90,7 +90,7 @@ class PaymentsMixin:
                              "ON CONFLICT(currency) DO UPDATE SET per_usd = excluded.per_usd, "
                              "updated_at = excluded.updated_at, source = excluded.source",
                              (cur, per_usd, now(), source))
-            self.save_fx_history(conn, rates)          # v4: one row per day and currency (wallets.py)
+            self.save_fx_history(conn, rates)          # 1.4: one row per day and currency (wallets.py)
         return len(rates)
 
     def refresh_fx_rates(self):
@@ -115,7 +115,7 @@ class PaymentsMixin:
 
     def quote_internal(self, src_currency, to_number, amount):
         """For a transfer inside PyBank to an account in another currency: what the receiver gets
-        (version 4: at the customer rate, with the bank's margin)."""
+        (version 1.4: at the customer rate, with the bank's margin)."""
         with self._connect() as conn:
             r = conn.execute("SELECT currency FROM accounts WHERE number = ?", (str(to_number).strip(),)).fetchone()
         if r is None or r[0] == src_currency:
@@ -128,7 +128,7 @@ class PaymentsMixin:
     def send_external(self, cid, rail, data, amount, pin, from_number=None):
         """Pay to another bank. The money leaves the account at once; the payment then settles
         (or is returned) according to the rail. Returns the PyBank reference.
-        from_number (v4): one of the customer's accounts (default: the main account)."""
+        from_number (1.4): one of the customer's accounts (default: the main account)."""
         rail = (rail or "").upper()
         if rail not in RAILS:
             raise BankError("Please choose how to send the money (IMPS, NEFT, UPI, SWIFT or SEPA).")
@@ -210,7 +210,7 @@ class PaymentsMixin:
                          "settle_after, tx_ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                          (ref, cid, acc.number, rail, name, account, code, bank_name, country, acc.currency, amount,
                           remarks, start.strftime("%Y-%m-%d %H:%M:%S"), settle.strftime("%Y-%m-%d %H:%M:%S"), t.ref))
-            if hasattr(self, "_screen_payment"):     # v6: a name like one on the sanctions list -> the payment waits
+            if hasattr(self, "_screen_payment"):     # 1.6: a name like one on the sanctions list -> the payment waits
                 self._screen_payment(conn, ref, cid, name)
         self.process_external()                       # instant payments settle now
         return ref

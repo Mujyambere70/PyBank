@@ -1,7 +1,7 @@
 """
-teller.py - the branch counter: bank workers do the customer's banking for him (version 5).
+teller.py - the branch counter: bank workers do the customer's banking for him (version 1.5).
 
-Until version 4 a worker could only approve requests that the customer made in Net Banking, or post
+Until version 1.4 a worker could only approve requests that the customer made in Net Banking, or post
 a "manual entry". At a real branch the customer stands at the counter and the teller does the work:
 
     cash deposit, cash withdrawal (identity document checked), transfer to a PyBank account,
@@ -66,7 +66,7 @@ OPS = {
     "fd": ("Fixed deposit", "counter.deposits"),
     "rd": ("Recurring deposit", "counter.deposits"),
     "emi": ("Loan EMI", "counter.loans"),
-    "cheque": ("Cheque deposit", "counter.cheque"),          # v6: credited after clearing (cheques.py)
+    "cheque": ("Cheque deposit", "counter.cheque"),          # 1.6: credited after clearing (cheques.py)
 }
 ID_DOCUMENTS = ["Passport", "National ID card", "Driving licence", "Aadhaar card", "PAN card", "Residence permit"]
 TILL_STATUSES = ["Open", "Closed", "Difference", "Accepted"]
@@ -88,7 +88,7 @@ class TellerMixin:
         if r is None:
             return None
         t = dict(r)
-        t["vault_in"], t["vault_out"] = t.get("vault_in") or 0, t.get("vault_out") or 0      # v6 (vault.py)
+        t["vault_in"], t["vault_out"] = t.get("vault_in") or 0, t.get("vault_out") or 0      # 1.6 (vault.py)
         t["expected"] = t["opening"] + t["cash_in"] - t["cash_out"] + t["vault_in"] - t["vault_out"]
         t["notes"] = json.loads(t["notes_count"]) if t.get("notes_count") else {}
         return t
@@ -122,14 +122,14 @@ class TellerMixin:
             if conn.execute("SELECT 1 FROM tills WHERE staff_id = ? AND day = ? AND currency = ?",
                             (me["staff_id"], date.today().isoformat(), currency)).fetchone():
                 raise BankError(f"Your {currency} cash drawer is already open today.")
-            if hasattr(self, "_vault_change") and opening:          # v6: the opening cash comes out of the vault
+            if hasattr(self, "_vault_change") and opening:          # 1.6: the opening cash comes out of the vault
                 self._vault_change(conn, currency, -opening, "opening", me, me["staff_id"])
             conn.execute("INSERT INTO tills (staff_id, day, currency, opening, opened_at) VALUES (?, ?, ?, ?, ?)",
                          (me["staff_id"], date.today().isoformat(), currency, opening, now()))
             self.audit(conn, me, "Cash drawer opened", currency, format_money(opening, currency))
 
     def close_till(self, me, till_id, counted, note="", notes=None):
-        """notes (v6): {"500": 12, ...} - the count note by note; the counted cash goes back to the vault."""
+        """notes (1.6): {"500": 12, ...} - the count note by note; the counted cash goes back to the vault."""
         note = " ".join((note or "").split())[:200]
         with self._connect() as conn:
             r = conn.execute("SELECT * FROM tills WHERE id = ? AND staff_id = ?", (till_id, me["staff_id"])).fetchone()
@@ -146,7 +146,7 @@ class TellerMixin:
             status = "Closed" if diff == 0 else "Difference"
             conn.execute("UPDATE tills SET counted = ?, difference = ?, status = ?, closed_at = ?, note = ?, notes_count = ? "
                          "WHERE id = ?", (counted, diff, status, now(), note, json.dumps(notes or {}), till_id))
-            if hasattr(self, "_vault_change") and counted:          # v6: the cash goes back into the vault
+            if hasattr(self, "_vault_change") and counted:          # 1.6: the cash goes back into the vault
                 self._vault_change(conn, t["currency"], counted, "closing", me, me["staff_id"])
             self.audit(conn, me, "Cash drawer closed", t["currency"],
                        f"expected {format_money(t['expected'], t['currency'])}, counted "
@@ -214,7 +214,7 @@ class TellerMixin:
         amount = 0
         if op != "emi":
             amount = data["amount"] if isinstance(data["amount"], int) else parse_amount(data["amount"], acc.currency)
-        if op == "cheque":                                        # v6: no cash, no four-eyes - it waits for clearing
+        if op == "cheque":                                        # 1.6: no cash, no four-eyes - it waits for clearing
             for k in ("cheque_no", "drawee_bank", "drawer_name", "cheque_date"):
                 data[k] = (form.get(k) or "").strip()
         if op == "withdraw" and not checked:

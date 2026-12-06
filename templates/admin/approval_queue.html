@@ -1,0 +1,15 @@
+{% extends "admin/layout.html" %}
+{% block title %}Approval queue{% endblock %}
+{% block office_content %}
+<div class="nb-title"><div><h1>Approval queue</h1><p class="muted small">Operations that an {% if can_open(url_for('office_approval_rules')) %}<a href="{{ url_for('office_approval_rules') }}">approval rule</a>{% else %}approval rule{% endif %} covers. Each needs the signatures of different people with the ability of its rule.</p></div></div>
+{% for a in rows %}
+<section class="panel req"><div class="req-head"><strong>{{ OPERATIONS.get(a.operation, a.operation) }} &middot; {{ a.amount|money(a.currency or 'INR') }}</strong>
+    <span class="badge st-pending">{{ a.signed|length }} of {{ a.needed }} signed</span>
+    <small class="muted">asked by {{ a.requested_by }} &middot; {{ a.created_at|nicedate }} &middot; needs: {{ ABILITIES.get(a.ability, a.ability) }}{% if a.signed %} &middot; signed by {{ a.signed|join(', ') }}{% endif %}</small></div>
+    <p class="small">{{ a.summary }}</p>
+    <div class="btn-row"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn btn-primary btn-sm">&#10004; Sign</button></form>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ a.id }}"><input type="hidden" name="action" value="reject"><button class="btn btn-danger btn-sm">Reject</button></form></div>
+</section>
+{% else %}<section class="panel"><p class="muted">Nothing is waiting.</p></section>{% endfor %}
+{% if done %}<section class="panel"><h2>Recently approved</h2><ul class="small">{% for a in done %}<li>{{ a.summary }} &middot; {{ a.signed|join(', ') }} &middot; {{ a.decided_at|nicedate }}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

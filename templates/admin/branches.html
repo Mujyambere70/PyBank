@@ -1,0 +1,31 @@
+{% extends "admin/layout.html" %}
+{% block title %}Branches & cash{% endblock %}
+{% block office_content %}
+<div class="nb-title"><div><h1>Branches &amp; cash</h1><p class="muted small">Every branch has its own vault. Cash moves between branches with two signatures (or the people of an approval rule), and a third person at the receiving branch confirms that it arrived. The head office vault is the <a href="{{ url_for('office_vault') }}">Branch vault</a> page.</p></div></div>
+<div class="dash-grid">
+{% for code, b in BRANCHES_ALL.items() %}
+<section class="panel"><h2>{{ b.name }}</h2><p class="small muted">{{ b.address }} &middot; IFSC {{ b.ifsc }}</p>
+<table class="data compact"><tbody>{% for cur, bal in vaults[code].items() %}<tr><td>{{ cur }}</td><td class="num">{{ bal|money(cur) }}</td></tr>{% else %}<tr><td class="muted small">No cash yet.</td></tr>{% endfor %}</tbody></table>
+{% if code != 'IN' %}<form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="fund"><input type="hidden" name="branch" value="{{ code }}">
+    <select name="currency" aria-label="Currency">{% for c in currencies %}<option>{{ c }}</option>{% endfor %}</select><input name="amount" inputmode="decimal" placeholder="Opening cash" aria-label="Opening cash"><button class="btn btn-outline btn-sm">Add opening cash</button></form>{% endif %}
+</section>
+{% endfor %}
+</div>
+<section class="panel"><h2>Send cash to another branch</h2>
+<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="request">
+    <div><label for="bc-from">From</label><select id="bc-from" name="from">{% for code, b in BRANCHES_ALL.items() %}<option value="{{ code }}">{{ b.name }}</option>{% endfor %}</select></div>
+    <div><label for="bc-to">To</label><select id="bc-to" name="to">{% for code, b in BRANCHES_ALL.items() %}<option value="{{ code }}" {{ 'selected' if loop.index == 2 }}>{{ b.name }}</option>{% endfor %}</select></div>
+    <div><label for="bc-cur">Currency</label><select id="bc-cur" name="currency">{% for c in currencies %}<option>{{ c }}</option>{% endfor %}</select></div>
+    <div><label for="bc-amt">Amount</label><input id="bc-amt" name="amount" inputmode="decimal" required></div>
+    <div><label for="bc-note">Note</label><input id="bc-note" name="note" maxlength="80" placeholder="Cash van, seal number"></div>
+    <div><button class="btn btn-primary">Ask</button></div></form></section>
+<section class="panel"><h2>Cash moves</h2>
+<div class="table-wrap"><table class="data compact"><thead><tr><th>#</th><th>From &rarr; To</th><th class="num">Amount</th><th>Status</th><th>Signatures</th><th></th></tr></thead><tbody>
+{% for m in moves %}<tr><td>{{ m.id }}</td><td>{{ BRANCHES_ALL[m.from_branch].name }} &rarr; {{ BRANCHES_ALL[m.to_branch].name }}<div class="small muted">{{ m.note }}</div></td><td class="num">{{ m.amount|money(m.currency) }}</td>
+    <td><span class="badge st-{{ m.status|lower|replace(' ', '-') }}">{{ m.status }}</span></td><td class="small">{{ m.requested_by }}{% if m.approved_by %}, {{ m.approved_by }}{% endif %}{% if m.received_by %}, {{ m.received_by }}{% endif %}</td>
+    <td>{% if m.status == 'Requested' %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="{{ m.id }}"><button class="btn btn-primary btn-sm">Sign &amp; send</button></form>
+        {% elif m.status == 'In transit' %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="receive"><input type="hidden" name="id" value="{{ m.id }}"><button class="btn btn-primary btn-sm">Confirm arrival</button></form>
+        {% elif m.status == 'Waiting approval' %}<a class="small" href="{{ url_for('office_approval_queue') }}">Approval queue</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="muted small">No cash moves yet.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

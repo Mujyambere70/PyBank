@@ -1,5 +1,5 @@
 """
-privacy.py - "download my data" and the yearly interest certificate (version 4).
+privacy.py - "download my data" and the yearly interest certificate (version 1.4).
 
 Download my data: a customer can download, in one JSON file, everything PyBank keeps about him -
 personal details, accounts, transactions, payees, deposits, loans, requests, alerts, logins, devices,

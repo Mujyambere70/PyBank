@@ -1,0 +1,31 @@
+{% extends "netbanking/layout.html" %}
+{% block title %}Passkeys & sign-in{% endblock %}
+{% block nb_content %}
+<div class="nb-title"><div><h1>Passkeys &amp; sign-in</h1><p class="muted small">Log in with your fingerprint, your face or the screen lock of your phone (a passkey), or with an account you already have at Google, Microsoft, Apple, Facebook, Yandex or GitHub. Money still needs your transaction PIN.</p></div></div>
+<div class="stack-panels">
+<section class="panel">
+    <h2>&#128273; Passkeys</h2>
+    <p class="small muted">The private key never leaves your device. PyBank keeps only the public key and checks every signature. Your PIN confirms that it is really you who adds a passkey.</p>
+    <div class="table-wrap"><table class="data compact"><thead><tr><th>Name</th><th>Added</th><th>Last used</th><th></th></tr></thead><tbody>
+    {% for k in keys %}<tr><td>{{ k.name }}</td><td class="small">{{ k.created_at|nicedate }}</td><td class="small">{{ k.last_used|nicedate if k.last_used else 'Never' }}</td>
+        <td><form method="post" onsubmit="return confirm('Remove this passkey?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete_passkey"><input type="hidden" name="id" value="{{ k.id }}"><button class="btn btn-outline btn-sm">Remove</button></form></td></tr>
+    {% else %}<tr><td colspan="4" class="muted small">No passkeys yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+    <div class="form-grid"><div><label for="pkName">Name of this device</label><input id="pkName" maxlength="40" placeholder="My phone"></div>
+        <div><label for="pkPin">Transaction PIN</label><input id="pkPin" type="password" inputmode="numeric" maxlength="6"></div></div>
+    <button type="button" id="pkAdd" class="btn btn-primary">&#128273; Add a passkey on this device</button>
+    <p id="pkMsg" class="small" role="status"></p>
+</section>
+<section class="panel">
+    <h2>&#128279; Linked accounts</h2>
+    <p class="small muted">An account is linked the first time you log in with it. Only an account whose email is confirmed by the provider and is the same as your PyBank email can be linked.</p>
+    <div class="table-wrap"><table class="data compact"><thead><tr><th>Provider</th><th>Email</th><th>Last used</th><th></th></tr></thead><tbody>
+    {% for l in logins %}<tr><td>{{ l.provider|capitalize }}</td><td class="small">{{ l.email }}</td><td class="small">{{ l.last_used|nicedate if l.last_used else '' }}</td>
+        <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="unlink"><input type="hidden" name="id" value="{{ l.id }}"><button class="btn btn-outline btn-sm">Unlink</button></form></td></tr>
+    {% else %}<tr><td colspan="4" class="muted small">No linked accounts.</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if SSO_PROVIDERS %}<p class="small">Available: {{ SSO_PROVIDERS|map(attribute='name')|join(', ') }}. Log out and choose one on the login page.</p>{% endif %}
+</section>
+</div>
+<script src="{{ url_for('static', filename='passkeys.js') }}" defer></script>
+{% endblock %}

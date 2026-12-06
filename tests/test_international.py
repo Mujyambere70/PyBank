@@ -1,4 +1,4 @@
-"""Tests for version 3: international bank (countries, currencies, exchange rates, languages),
+"""Tests for version 1.3: international bank (countries, currencies, exchange rates, languages),
 staff approval of new accounts and personal-data changes, payments to other banks (sandbox),
 credit score and loan documents, EMI auto-debit with late fee, PDF e-statements and Web Push."""
 
@@ -150,7 +150,7 @@ class TestCurrencies(Base):
             self.bank.transfer(self.cid, self.rub_acc.number, 88_000, PIN)
         self.bank.refresh_fx_rates()
         before = self.balance(self.rub)
-        self.bank.transfer(self.cid, self.rub_acc.number, 88_000, PIN)           # ₹880 -> 800 ₽ - 1 % margin (v4)
+        self.bank.transfer(self.cid, self.rub_acc.number, 88_000, PIN)           # ₹880 -> 800 ₽ - 1 % margin (1.4)
         self.assertEqual(self.balance(self.rub) - before, 79_200)
         self.assertEqual(self.balance(), 1_000_000 - 88_000)
         q = self.bank.quote_internal("INR", self.rub_acc.number, 8_800)

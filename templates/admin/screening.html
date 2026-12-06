@@ -52,7 +52,7 @@
     <label class="check small"><input type="checkbox" name="replace" value="1"> replace the whole list</label>
     <button class="btn btn-outline btn-sm">Import</button>
     <a class="small" href="{{ url_for('office_screening_template') }}">Example file</a>
-    <span class="small muted">Payments to other banks are checked against this list too; a match is held in <a href="{{ url_for('office_payment_holds') }}">Held payments</a>.</span>
+    <span class="small muted">Payments to other banks are checked against this list too; a match is held in {% if can_open(url_for('office_payment_holds')) %}<a href="{{ url_for('office_payment_holds') }}">Held payments</a>{% else %}Held payments{% endif %}.</span>
 </form>
 <section class="panel">
     <h2>Sanctions list ({{ entries|length }})</h2>

@@ -1,5 +1,5 @@
 """
-demo_v4.py - demo content for the version 4 pages (runs once, also on an existing online database).
+demo_v4.py - demo content for the version 1.4 pages (runs once, also on an existing online database).
 
 All people are made up and use example.com / pybank.demo addresses, so nothing is ever emailed or texted.
 Exchange rates are never invented: the currency exchange of the demo is made only when real rates were
@@ -75,7 +75,7 @@ def _ago(days, hour=11, minute=20):
 
 
 def seed_v4(bank, office):
-    """Add the demo content of version 4 once."""
+    """Add the demo content of version 1.4 once."""
     with bank._connect() as conn:
         if conn.execute("SELECT 1 FROM settings WHERE key = 'demo_v4'").fetchone():
             return False
@@ -102,7 +102,7 @@ def seed_v4(bank, office):
     faq = bank.content_items("faq")[0]["id"]
     for lang, (q, a, c) in TR_FAQ.items():
         bank.save_translation(editor, "faq", faq, lang, {"question": q, "answer": a, "category": c})
-    bank.save_item(editor, "banner", {"eyebrow": "New in version 4", "title": "Accounts in 8 currencies",
+    bank.save_item(editor, "banner", {"eyebrow": "New in version 1.4", "title": "Accounts in 8 currencies",
                                       "text": "Keep rupees, rubles, dollars and euros and move money between them.",
                                       "button": "See the rates", "link": "/rates#exchange", "image": "static:app.jpg",
                                       "starts": date.today().isoformat(),
