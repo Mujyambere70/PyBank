@@ -3,6 +3,13 @@
 A complete **international** online banking web application built with **Python, Flask, HTML and CSS**
 (BCA project, Mujyambere Jean Michel, MMDU Mullana).
 
+**Version 1.6 AI update (December 2026):** "Ask PyBank" now thinks with **Claude** (Anthropic) for customers,
+staff and visitors. It answers anything about PyBank in any language: a customer's own balances, payments, spending,
+cards, loans and deposits; the bank's rates, rules and pages; for staff the work waiting, customers, transactions,
+cash, branches and risk lists, always limited by their abilities. Claude reads the bank only through 25 small tools
+that PyBank runs itself, never the database; it cannot move money: it prepares a confirmation card and the person
+confirms with the PIN. Without a key, or when Claude cannot be reached, the rule-based assistant answers.
+
 **Version 1.6 launch part (December 2026):** PyBank is ready for real customers. They log in with a
 **passkey** (fingerprint, face or phone screen lock, WebAuthn) or with **Google, Microsoft, Apple, Facebook, Yandex
 or GitHub**, and money still needs the transaction PIN. They **ask for money with a link or a QR code**, collect
@@ -110,11 +117,11 @@ To start again with fresh demo data, delete `bank.db` and run `python app.py` ag
 
 ### Tests / Тесты
 ```bash
-python -m unittest discover -s tests -v      # 277 tests, SQLite
+python -m unittest discover -s tests -v      # 309 tests, SQLite
 # the same tests on PostgreSQL (the database is emptied - use a test database only!)
 TEST_DATABASE_URL=postgresql://user:pass@localhost/pybank_test python -m unittest discover -s tests
 python tools/release_check.py               # opens every page as 11 kinds of users and in 6 languages
-python tools/a11y_check.py path/to/axe.min.js   # WCAG 2.1 AA check with axe-core (59 pages)
+python tools/a11y_check.py path/to/axe.min.js   # WCAG 2.1 AA check with axe-core (61 pages)
 python tools/collect_strings.py --lang=ru   # texts that still have no translation
 ```
 
@@ -151,6 +158,41 @@ restore history.
 
 Without them, alerts are still saved and shown on the customer's **Alerts** page.
 The demo customers have made-up example.com addresses: the app never emails or texts customers on example domains.
+
+## Version 1.6 AI assistant / ИИ-помощник версии 1.6
+
+**How it works / Как это работает** (`ai_assistant.py`)
+- The chat (`/chat`, `/admin/chat`, the Net Banking page *Ask PyBank*) sends the question and the last 16 messages of
+  the conversation to the Claude Messages API with **tools**. Claude calls tools such as `my_accounts`,
+  `my_transactions`, `my_spending`, `my_cards`, `bank_rates`, `search_help`, `work_waiting`, `customer_summary`,
+  `bank_transactions` or `risk_lists`; PyBank runs them and sends back the results; Claude writes the answer.
+- **Rights:** visitors get only public tools; a customer only `my_*` tools (his customer ID comes from the session,
+  never from the model); a staff member only the tools that his abilities allow, and only links to pages he may open.
+- **Privacy:** every tool sends a whitelist of fields. Account and card numbers go out as XX1234; passwords, PINs,
+  full card numbers, ID numbers, birth dates, phones and addresses are never sent. A PIN, password, one-time code or
+  card number typed by mistake is hidden before it is saved or sent.
+- **Actions:** `prepare_action` only makes the same confirmation card as before (transfer, block or unblock a card,
+  fixed deposit, savings goal, credit card bill, service request; for staff: cash drawer, freeze or activate). The
+  action runs only when the person presses the button, with the PIN where money moves.
+- **Prompt injection:** text written by other people (transaction descriptions, notes, pages) reaches Claude only
+  inside tool results, and the instructions say it is data.
+- **Limits and costs:** questions per person per day (customers 60, staff 150, visitors 20), 6 tool rounds and
+  50 seconds per question, prompt caching, effort `medium` (`low` on Haiku). Every call is logged in `ai_usage`.
+- **Fall-back:** no key, switched off, limit reached, API error or time-out → the rule-based assistant answers.
+
+**Set it up / Настройка**
+```bash
+fly secrets set ANTHROPIC_API_KEY=<your key> -a michel-pybank    # type it in your own terminal, never in a chat
+```
+Back office > **AI assistant** (`/admin/ai-assistant`, ability `assistant.train` to look, `settings.manage` to change):
+on / off, model (Claude Sonnet 5.5 recommended, Haiku 5.5 cheapest, Opus 5.5 strongest), who may use it, daily
+limits, and the questions, tokens, estimated cost, tools used and last errors of the last 30 days.
+
+**Checked / Проверено:** 32 tests in `tests/test_ai.py` with a fake Claude (tools by audience, no full account
+numbers or hashes in any request, injection stays in tool results, transfer only after the PIN, follow-up questions,
+links only to this site, fall-back, one retry, daily limit, tool-round and time limits, refusal, hidden PIN, the
+settings page). 309 tests in all on SQLite and PostgreSQL, release check (3,548 pages) and axe (61 pages) with no
+problems.
 
 ## Version 1.6 launch part / Запуск версии 1.6
 
@@ -465,6 +507,9 @@ banking_system/
 ├── chatbot.py        the chat assistant: memory, follow-ups, actions after confirmation, training (1.6)
 ├── v6_views.py       the web pages of version 1.6
 ├── demo_v6.py        version 1.6 demo: vault, cheques, nominees, credit card, a held payment, chat, own ability
+├── ai_assistant.py   1.6 AI update: Claude with 25 tools that follow each person's rights, privacy filter,
+│                     confirmation cards, limits, usage log; the rules of chatbot.py answer when it is off
+├── ai_views.py       Back office > AI assistant (settings, usage and cost)
 ├── launch.py         1.6 launch part: approval rules, branch vaults, sanctions lists, rewards, EMI, virtual cards,
 │                     payment requests, selfie check, MICR, weekly report (bank and office mixins)
 ├── launch_views.py   the web pages of the launch part (sign-in, passkeys, requests, card extras, back office)
@@ -509,6 +554,7 @@ banking_system/
     │                 drawers, name enquiry, smart search, assistant, RD and goals, screening, OAuth, data (59 tests)
     ├── test_v6.py    own abilities and page rules, tick boxes, matrix, temporary abilities, vault, cheques,
     │                 nominees, credit card, held payments, chat actions, data manager v2 (47 tests)
+    ├── test_ai.py    the AI assistant with a fake Claude: rights, privacy, actions, limits, fall-back (32 tests)
     ├── test_launch.py  sign-in with other accounts, passkeys, approval rules, branches, UN and OFAC lists,
     │                 rewards, EMI, virtual cards, payment requests, MICR, selfie, weekly report (28 tests)
     ├── support.py    test helpers (SQLite or TEST_DATABASE_URL)

@@ -19,8 +19,9 @@ Version 1.5 answered one question at a time. Version 1.6 turns it into a convers
   * it answers in the language of the question when the catalog knows the text (Russian, French,
     Spanish, Arabic, Chinese).
 
-A language model is still optional (setting assistant_llm = 1 and ANTHROPIC_API_KEY): only questions
-that nothing else understood are sent, and only the question - never account data.
+Since the AI update of version 1.6, Claude (ai_assistant.py) answers first when the bank has the key
+ANTHROPIC_API_KEY and has not switched it off; these rules answer when Claude is off, at the daily
+limit or cannot be reached. Actions still go through confirm() below in both cases.
 """
 
 import json
@@ -30,6 +31,7 @@ from difflib import SequenceMatcher
 
 import roles
 import smartsearch
+from ai_assistant import AIAssistant, redact
 from assistant import Assistant, answer, parse_amount_words, parse_period
 from core import BankError, now
 from world import format_money
@@ -93,13 +95,14 @@ class ChatBot:
     def __init__(self, bank, office=None):
         self.bank, self.office = bank, office
         self.helper = Assistant(bank)
+        self.ai = AIAssistant(bank, office, self)
 
     # ===== memory =====
 
     def _save(self, who, role, text, data=None, kind=""):
         with self.bank._connect() as conn:
             return conn.execute("INSERT INTO chat_messages (who, role, text, data, kind, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                                (who, role, text[:2000], json.dumps(data or {}, ensure_ascii=False)[:8000], kind,
+                                (who, role, text[:6000], json.dumps(data or {}, ensure_ascii=False)[:30000], kind,
                                  now())).lastrowid
 
     def history(self, who, limit=HISTORY):
@@ -113,7 +116,7 @@ class ChatBot:
                 d["confirm"] = None                            # an old question that was answered already
             out.append({"id": r["id"], "role": r["role"], "text": r["text"], "links": d.get("links", []),
                         "items": d.get("items", []), "confirm": d.get("confirm"), "feedback": r["feedback"],
-                        "at": r["created_at"]})
+                        "at": r["created_at"], "llm": bool(d.get("ai"))})
         return out
 
     def clear(self, who):
@@ -152,15 +155,32 @@ class ChatBot:
 
     # ===== the conversation =====
 
-    def ask(self, who, text, docs, customer=None, staff=None, can=None, account=None, faq_docs=()):
+    def ask(self, who, text, docs, customer=None, staff=None, can=None, account=None, faq_docs=(), lang="en"):
         """One message from a person. who = 'customer:PB..', 'staff:EMP..' or 'public:<random>'."""
-        text = " ".join(str(text or "").split())[:400]
+        text = " ".join(str(text or "").split())[:1000]
+        text, hidden = redact(text)                    # a PIN or card number typed by mistake is never kept or sent
         self._save(who, "user", text or "…")
-        r = self._answer(who, text, docs, customer, staff, can, account, faq_docs)
+        r = None
+        if not self._yes_no(who, text.lower()):
+            audience = "customer" if customer is not None else "staff" if staff is not None else "public"
+            r = self.ai.answer(who, text, audience, customer=customer, staff=staff, can=can, account=account,
+                               docs=list(docs or []) + list(faq_docs or []), lang=lang)
+        if r is None:
+            r = self._answer(who, text[:400], docs, customer, staff, can, account, faq_docs)
+            if hidden:
+                r["text"] = ("Please never type a PIN, password, one-time code or card number in a chat - I hid it. "
+                             "If it was real, change it now in Net Banking > Security.\n\n" + r["text"]).strip()
         r["lang"] = detect_lang(text)
-        data = {"links": r["links"], "items": r["items"], "confirm": r.get("confirm"), "question": r.get("question", text)}
+        data = {"links": r["links"], "items": r["items"], "confirm": r.get("confirm"), "question": r.get("question", text),
+                "ai": bool(r.get("llm"))}
         r["id"] = self._save(who, "bot", r["text"], data, r["kind"])
         return r
+
+    def _yes_no(self, who, t):
+        """A short yes / no to a waiting confirmation card is handled by the rules (no AI call)."""
+        pend_id, pend = self._pending(who)
+        return bool(pend_id and (re.search(NO, t) or (re.search(YES, t) and not pend["confirm"].get("pin")
+                                                      and not pend["confirm"].get("fields"))) and len(t) < 25)
 
     def _answer(self, who, text, docs, customer, staff, can, account, faq_docs):
         t = text.lower()

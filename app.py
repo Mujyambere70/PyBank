@@ -34,6 +34,7 @@ import v4_views
 import v5_views
 import v6_views
 import launch_views
+import ai_views
 import world
 from admin import NOTICE_LEVELS, REQUEST_STATUSES, InternationalOffice
 from bank import (ACCOUNT_TYPES, BRANCH, FD_TENURES, LOAN_PRODUCTS, LOAN_TENURES, REQUEST_TYPES, Bank, BankError,
@@ -1549,6 +1550,7 @@ def create_app(db_path=None, seed=True, notifier=None, driver=None, housekeeping
     v5_views.register(app, bank, office, helpers)
     v6_views.register(app, bank, office, helpers)
     launch_views.register(app, bank, office, helpers)              # 1.6, launch part
+    ai_views.register(app, bank, office, helpers)                  # 1.6, AI assistant with Claude
     api.register(app, bank)
 
     return app

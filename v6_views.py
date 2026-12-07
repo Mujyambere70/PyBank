@@ -35,6 +35,7 @@ def register(app, bank, office, h):
     login_required, current = h["login_required"], h["current"]
     staff_required, office_page, client_ip = h["staff_required"], h["office_page"], h["client_ip"]
     bot = ChatBot(bank, office)
+    app.chatbot = bot                       # tests and the AI page reach the assistant here
     data_manager = DataManager(bank, office)
     docs = h.setdefault("docs", {})                        # search documents of 1.5 (filled by v5_views.register)
 
@@ -68,6 +69,8 @@ def register(app, bank, office, h):
         return docs["public_docs"]() if "public_docs" in docs else []
 
     def tr(r):
+        if r.get("llm"):                    # Claude already answers in the language of the question
+            return r
         return docs["tr_answer"](r) if "tr_answer" in docs else r
 
     def body():
@@ -79,7 +82,7 @@ def register(app, bank, office, h):
             return jsonify({"text": "Too many questions. Please wait a minute.", "links": [], "items": []}), 429
         customer, account = current() if "cid" in session else (None, None)
         r = bot.ask(chat_who(), body().get("q", ""), chat_docs(), customer=customer, account=account,
-                    faq_docs=faq_docs())
+                    faq_docs=faq_docs(), lang=world.current_lang())
         return jsonify(tr(r))
 
     @app.route("/chat/confirm", methods=["POST"])
@@ -114,7 +117,7 @@ def register(app, bank, office, h):
     def office_chat():
         me = request.staff
         r = bot.ask(staff_who(), body().get("q", ""), docs["office_docs"](me) if "office_docs" in docs else [],
-                    staff=me, can=who_can(me))
+                    staff=me, can=who_can(me), lang=world.current_lang())
         return jsonify(tr(r))
 
     @app.route("/admin/chat/confirm", methods=["POST"])

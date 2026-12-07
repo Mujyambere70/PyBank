@@ -69,6 +69,7 @@ from screening import HOLD_SCHEMA
 from vault import TILL_COLUMNS, VAULT_SCHEMA
 # version 1.6, launch part
 from launch import LAUNCH_SCHEMA, LaunchMixin
+from ai_assistant import AI_SCHEMA
 
 # ---------- bank settings ----------
 
@@ -651,7 +652,7 @@ class Bank(LaunchMixin, ChequesMixin, CreditCardMixin, NameEnquiryMixin, Deposit
         self.notifier = notifier or Notifier()
         self.fx_fetch = fx_fetch                 # function that downloads exchange rates (None = internet)
         self.alerts_on = True
-        self.db.init_schema(SCHEMA + V4_SCHEMA + V5_SCHEMA + V6_SCHEMA + LAUNCH_SCHEMA)
+        self.db.init_schema(SCHEMA + V4_SCHEMA + V5_SCHEMA + V6_SCHEMA + LAUNCH_SCHEMA + AI_SCHEMA)
         with self._connect() as conn:
             for table, cols in MIGRATIONS.items():
                 have = conn.columns(table)

@@ -797,3 +797,19 @@ td.nowrap, .nowrap { white-space: nowrap; }
 .req-amt { font-weight: 600; white-space: nowrap; }
 .req-list .btn-row { margin-top: 6px; }
 .stack-panels > .panel { margin-bottom: 18px; }
+
+/* 1.6 AI assistant */
+.chat-note { font-size: .74rem; color: var(--muted); margin: 6px 2px 0; line-height: 1.35; }
+.chat-msg.ai .chat-p { margin: 0 0 .45em; }
+.chat-msg.ai .chat-p:last-of-type { margin-bottom: 0; }
+.chat-msg.ai .chat-items { margin: .2em 0 .5em; padding-left: 1.2em; }
+.chat-msg.ai a { text-decoration: underline; }
+.ai-badge { display: inline-block; font-size: .64rem; font-weight: 700; letter-spacing: .04em; color: #fff;
+    background: linear-gradient(135deg, #5a3fc4, #17705b); border-radius: 6px; padding: 1px 6px; margin-bottom: 4px; }
+.notice-panel { border-left: 4px solid #d99a00; }
+.ai-form { display: grid; gap: 16px; max-width: 820px; }
+.ai-form label.check { display: flex; align-items: center; gap: 10px; font-weight: 500; margin: 0; }
+.ai-form label.check input { width: auto; margin: 0; }
+.ai-who { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 12px; display: grid; gap: 8px; }
+.ai-who legend { font-weight: 600; padding: 0 6px; }
+.ai-limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }

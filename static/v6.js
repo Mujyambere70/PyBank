@@ -79,12 +79,46 @@
             box.appendChild(card);
         }
 
-        function show(d, isError) {
-            var m = bubble('bot' + (isError ? ' error' : ''));
-            (d.text || '').split('\n').forEach(function (line, i) {
-                if (i) { m.appendChild(el('br')); }
-                m.appendChild(document.createTextNode(line));
+        // Claude's answers: **bold**, lists with "- " and links [title](/path) to pages of this site only.
+        // Everything is built as DOM nodes (never innerHTML), so no HTML from an answer can run.
+        function inline(parent, text) {
+            var re = /\*\*([^*]+)\*\*|\[([^\]]{1,80})\]\((\/[^)\s]{0,160})\)/g, last = 0, mm;
+            while ((mm = re.exec(text)) !== null) {
+                if (mm.index > last) { parent.appendChild(document.createTextNode(text.slice(last, mm.index))); }
+                if (mm[1] !== undefined) { parent.appendChild(el('strong', '', mm[1])); } else if (mm[3].indexOf('//') !== 0) {
+                    var a = el('a', '', mm[2]); a.href = mm[3]; parent.appendChild(a);
+                } else { parent.appendChild(document.createTextNode(mm[2])); }
+                last = re.lastIndex;
+            }
+            if (last < text.length) { parent.appendChild(document.createTextNode(text.slice(last))); }
+        }
+        function rich(m, text) {
+            var ul = null, p = null;
+            text.split('\n').forEach(function (line) {
+                var li = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
+                if (li) {
+                    if (!ul) { ul = el('ul', 'chat-items'); m.appendChild(ul); }
+                    var item = el('li'); inline(item, li[1]); ul.appendChild(item); p = null; return;
+                }
+                ul = null;
+                if (!line.trim()) { p = null; return; }
+                if (!p) { p = el('p', 'chat-p'); m.appendChild(p); } else { p.appendChild(el('br')); }
+                inline(p, line);
             });
+        }
+
+        function show(d, isError) {
+            var m = bubble('bot' + (isError ? ' error' : '') + (d.llm ? ' ai' : ''));
+            if (d.llm) {
+                m.setAttribute('dir', 'auto');                 // an answer in Arabic reads right to left
+                m.appendChild(el('span', 'ai-badge', 'AI'));
+                rich(m, d.text || '');
+            } else {
+                (d.text || '').split('\n').forEach(function (line, i) {
+                    if (i) { m.appendChild(el('br')); }
+                    m.appendChild(document.createTextNode(line));
+                });
+            }
             if (d.items && d.items.length) {
                 var ul = el('ul', 'chat-items');
                 d.items.slice(0, 10).forEach(function (it) {
@@ -99,7 +133,7 @@
                 });
                 m.appendChild(ul);
             }
-            if (d.links && d.links.length) {
+            if (d.links && d.links.length && !d.llm) {
                 var p = el('p', 'chat-links');
                 d.links.slice(0, 4).forEach(function (l) {
                     var a = el('a', 'chip', l.title || l.url);
@@ -127,7 +161,7 @@
             if (!q) { return; }
             bubble('me').textContent = q;
             var wait = bubble('bot wait');
-            wait.textContent = '…';
+            wait.textContent = '…'; wait.setAttribute('aria-label', 'Writing an answer');
             post(url, { q: q }).then(function (d) { wait.remove(); show(d); })
                 .catch(function () { wait.remove(); show({ text: 'Sorry, I could not answer just now. Please try again.' }, true); });
         }

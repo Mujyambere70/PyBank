@@ -40,7 +40,8 @@ PAGES = [("guest", u) for u in ("/", "/about", "/rates", "/faq", "/contact", "/s
                                 "/admin/checker", "/admin/health", "/admin/staff", "/admin/settings",
                                 "/admin/fx/history", "/admin/notices", "/admin/backups", "/admin/audit",
                                 "/admin/approval-rules", "/admin/approval-queue", "/admin/branches",
-                                "/admin/official-lists", "/admin/weekly-report", "/admin/face-check/PB10000003")]
+                                "/admin/official-lists", "/admin/weekly-report", "/admin/face-check/PB10000003",
+                                "/admin/ai-assistant", "/admin/assistant")]
 USERS = {"customer": ("/login", "PB10000001", "Demo@1234"), "admin": ("/admin/login", "EMP001", "Admin@1234")}
 
 
