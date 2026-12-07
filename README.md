@@ -3,12 +3,14 @@
 A complete **international** online banking web application built with **Python, Flask, HTML and CSS**
 (BCA project, Mujyambere Jean Michel, MMDU Mullana).
 
-**Version 1.6 AI update (December 2026):** "Ask PyBank" now thinks with **Claude** (Anthropic) for customers,
-staff and visitors. It answers anything about PyBank in any language: a customer's own balances, payments, spending,
-cards, loans and deposits; the bank's rates, rules and pages; for staff the work waiting, customers, transactions,
-cash, branches and risk lists, always limited by their abilities. Claude reads the bank only through 25 small tools
-that PyBank runs itself, never the database; it cannot move money: it prepares a confirmation card and the person
-confirms with the PIN. Without a key, or when Claude cannot be reached, the rule-based assistant answers.
+**Version 1.6 AI update (December 2026):** "Ask PyBank" answers with a language model for customers, staff and
+visitors, and it can run **for free**: **Gemini** (Google AI Studio free tier) and an **open model on Groq** (free
+plan) come first, **Claude** (Anthropic, paid) is optional. It answers anything about PyBank in any language: a
+customer's own balances, payments, spending, cards, loans and deposits; the bank's rates, rules and pages; for staff
+the work waiting, customers, transactions, cash, branches and risk lists, always limited by their abilities. The
+model reads the bank only through 25 small tools that PyBank runs itself, never the database; it cannot move money:
+it prepares a confirmation card and the person confirms with the PIN. When one engine fails or hits its free limit,
+the next one answers, and at the end the rule-based assistant.
 
 **Version 1.6 launch part (December 2026):** PyBank is ready for real customers. They log in with a
 **passkey** (fingerprint, face or phone screen lock, WebAuthn) or with **Google, Microsoft, Apple, Facebook, Yandex
@@ -117,7 +119,7 @@ To start again with fresh demo data, delete `bank.db` and run `python app.py` ag
 
 ### Tests / Тесты
 ```bash
-python -m unittest discover -s tests -v      # 309 tests, SQLite
+python -m unittest discover -s tests -v      # 318 tests, SQLite
 # the same tests on PostgreSQL (the database is emptied - use a test database only!)
 TEST_DATABASE_URL=postgresql://user:pass@localhost/pybank_test python -m unittest discover -s tests
 python tools/release_check.py               # opens every page as 11 kinds of users and in 6 languages
@@ -163,9 +165,23 @@ The demo customers have made-up example.com addresses: the app never emails or t
 
 **How it works / Как это работает** (`ai_assistant.py`)
 - The chat (`/chat`, `/admin/chat`, the Net Banking page *Ask PyBank*) sends the question and the last 16 messages of
-  the conversation to the Claude Messages API with **tools**. Claude calls tools such as `my_accounts`,
+  the conversation to a language model with **tools**. The model calls tools such as `my_accounts`,
   `my_transactions`, `my_spending`, `my_cards`, `bank_rates`, `search_help`, `work_waiting`, `customer_summary`,
-  `bank_transactions` or `risk_lists`; PyBank runs them and sends back the results; Claude writes the answer.
+  `bank_transactions` or `risk_lists`; PyBank runs them and sends back the results; the model writes the answer.
+- **Engines / Движки:** the same 25 tools work with three engines. Automatic order: **Gemini** (free) → **Groq**
+  (free) → **Claude** (paid) → rules. Only engines with a key are used. Gemini and Groq use the OpenAI-compatible
+  chat API (`tools` with `tool_calls`), Claude its own Messages API.
+
+  | Engine | Cost | Default model | Key | Get the key |
+  |---|---|---|---|---|
+  | Gemini (Google AI Studio) | free tier, daily limits | `gemini-3.8-flash` | `GEMINI_API_KEY` | aistudio.google.com |
+  | Groq | free plan, daily limits | `openai/gpt-oss-120b` | `GROQ_API_KEY` | console.groq.com |
+  | Claude (Anthropic) | paid per question | `claude-sonnet-5-5` | `ANTHROPIC_API_KEY` | platform.claude.com |
+
+  **Free plans and data:** on free plans Google may use the questions and answers to improve its products and people
+  may read them. PyBank's demo data is made up, so this is fine for the demo; for a real bank switch off
+  *Free engines also for customers and staff* (then free engines answer only visitors) or use a paid engine. The chat
+  note tells every person which company receives the question.
 - **Rights:** visitors get only public tools; a customer only `my_*` tools (his customer ID comes from the session,
   never from the model); a staff member only the tools that his abilities allow, and only links to pages he may open.
 - **Privacy:** every tool sends a whitelist of fields. Account and card numbers go out as XX1234; passwords, PINs,
@@ -182,16 +198,21 @@ The demo customers have made-up example.com addresses: the app never emails or t
 
 **Set it up / Настройка**
 ```bash
-fly secrets set ANTHROPIC_API_KEY=<your key> -a michel-pybank    # type it in your own terminal, never in a chat
+fly secrets set GEMINI_API_KEY=<your key> -a michel-pybank       # free; type it in your own terminal, never in a chat
+fly secrets set GROQ_API_KEY=<your key> -a michel-pybank         # free, optional backup
+fly secrets set ANTHROPIC_API_KEY=<your key> -a michel-pybank    # paid, optional
 ```
 Back office > **AI assistant** (`/admin/ai-assistant`, ability `assistant.train` to look, `settings.manage` to change):
-on / off, model (Claude Sonnet 5.5 recommended, Haiku 5.5 cheapest, Opus 5.5 strongest), who may use it, daily
-limits, and the questions, tokens, estimated cost, tools used and last errors of the last 30 days.
+on / off, engine (automatic or only one), Gemini and Groq model names, free engines for customers and staff or only
+for visitors, Claude model (Sonnet 5.5 recommended, Haiku 5.5 cheapest, Opus 5.5 strongest), who may use it, daily
+limits, which keys are set, and the questions, answers by engine, tokens, estimated cost, tools used and last errors
+and fall-backs of the last 30 days.
 
-**Checked / Проверено:** 32 tests in `tests/test_ai.py` with a fake Claude (tools by audience, no full account
+**Checked / Проверено:** 41 tests in `tests/test_ai.py` with fake engines (tools by audience, no full account
 numbers or hashes in any request, injection stays in tool results, transfer only after the PIN, follow-up questions,
 links only to this site, fall-back, one retry, daily limit, tool-round and time limits, refusal, hidden PIN, the
-settings page). 309 tests in all on SQLite and PostgreSQL, release check (3,548 pages) and axe (61 pages) with no
+settings page; Gemini and Groq tool calls, the automatic order, fall-back from Gemini to Groq to Claude, free engines
+only for visitors, model names checked). 318 tests in all on SQLite and PostgreSQL, release check (3,548 pages) and axe (61 pages) with no
 problems.
 
 ## Version 1.6 launch part / Запуск версии 1.6
@@ -507,8 +528,9 @@ banking_system/
 ├── chatbot.py        the chat assistant: memory, follow-ups, actions after confirmation, training (1.6)
 ├── v6_views.py       the web pages of version 1.6
 ├── demo_v6.py        version 1.6 demo: vault, cheques, nominees, credit card, a held payment, chat, own ability
-├── ai_assistant.py   1.6 AI update: Claude with 25 tools that follow each person's rights, privacy filter,
-│                     confirmation cards, limits, usage log; the rules of chatbot.py answer when it is off
+├── ai_assistant.py   1.6 AI update: Gemini / Groq (free) or Claude with 25 tools that follow each person's
+│                     rights, privacy filter, confirmation cards, limits, usage log; the rules of chatbot.py
+│                     answer when no engine can
 ├── ai_views.py       Back office > AI assistant (settings, usage and cost)
 ├── launch.py         1.6 launch part: approval rules, branch vaults, sanctions lists, rewards, EMI, virtual cards,
 │                     payment requests, selfie check, MICR, weekly report (bank and office mixins)
@@ -554,7 +576,7 @@ banking_system/
     │                 drawers, name enquiry, smart search, assistant, RD and goals, screening, OAuth, data (59 tests)
     ├── test_v6.py    own abilities and page rules, tick boxes, matrix, temporary abilities, vault, cheques,
     │                 nominees, credit card, held payments, chat actions, data manager v2 (47 tests)
-    ├── test_ai.py    the AI assistant with a fake Claude: rights, privacy, actions, limits, fall-back (32 tests)
+    ├── test_ai.py    the AI assistant with fake engines: rights, privacy, actions, limits, fall-back (41 tests)
     ├── test_launch.py  sign-in with other accounts, passkeys, approval rules, branches, UN and OFAC lists,
     │                 rewards, EMI, virtual cards, payment requests, MICR, selfie, weekly report (28 tests)
     ├── support.py    test helpers (SQLite or TEST_DATABASE_URL)

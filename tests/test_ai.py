@@ -400,6 +400,155 @@ class TestPage(AIBase):
         self.assertGreater(u["cost_usd"], -1)
 
     def test_disclosure_in_the_chat_window(self):
-        self.assertIn("Answers by Claude", self.c.get("/").get_data(as_text=True))
+        self.assertIn("Answers by AI (Claude by Anthropic)", self.c.get("/").get_data(as_text=True))
         self.ai.env = {}
-        self.assertNotIn("Answers by Claude", self.c.get("/").get_data(as_text=True))
+        self.assertNotIn("Answers by AI", self.c.get("/").get_data(as_text=True))
+
+
+# =========================================================================== free engines (Gemini, Groq)
+
+def oa_text(t, finish="stop"):
+    return {"choices": [{"message": {"role": "assistant", "content": t}, "finish_reason": finish}],
+            "usage": {"prompt_tokens": 3000, "completion_tokens": 90}}
+
+
+def oa_call(name, args=None, cid="call_1", finish="tool_calls", raw=None):
+    return {"choices": [{"message": {"role": "assistant", "content": None, "tool_calls": [
+        {"id": cid, "type": "function", "function": {"name": name, "arguments": raw if raw is not None
+                                                     else json.dumps(args or {})}}]}, "finish_reason": finish}],
+            "usage": {"prompt_tokens": 2800, "completion_tokens": 40}}
+
+
+class FakeEngines:
+    """Answers each engine (by its URL) from its own script; status codes can be given instead of answers."""
+
+    def __init__(self, **scripts):
+        self.scripts = {k: list(v) for k, v in scripts.items()}
+        self.requests = []
+
+    def __call__(self, url, headers, body, timeout=None):
+        name = "gemini" if "googleapis" in url else "groq" if "groq" in url else "claude"
+        self.requests.append({"engine": name, "url": url, "headers": headers, "body": json.loads(json.dumps(body))})
+        nxt = self.scripts.get(name, []).pop(0) if self.scripts.get(name) else oa_text("(no script)")
+        if isinstance(nxt, int):
+            return nxt, {"error": {"message": "Resource has been exhausted"}}
+        return 200, nxt
+
+    def of(self, engine):
+        return [r for r in self.requests if r["engine"] == engine]
+
+
+class TestFreeEngines(AIBase):
+    def setUp(self):
+        super().setUp()
+        self.ai.env = {"GEMINI_API_KEY": "gm-test", "GROQ_API_KEY": "gq-test"}
+
+    def engines(self, **scripts):
+        self.fake = FakeEngines(**scripts)
+        self.ai.http = self.fake
+        return self.fake
+
+    def test_gemini_answers_with_tools_in_the_openai_format(self):
+        self.customer()
+        # Gemini's known quirk: finish_reason "stop" although it asks for a tool
+        fake = self.engines(gemini=[oa_call("my_accounts", finish="stop"), oa_text("You have **₹1,000.00**.")])
+        r = self.chat("my balance?")
+        self.assertTrue(r["llm"])
+        self.assertEqual(r["engine"], "gemini:gemini-3.8-flash")
+        first = fake.of("gemini")[0]
+        self.assertEqual(first["url"], "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
+        self.assertEqual(first["headers"]["authorization"], "Bearer gm-test")
+        body = first["body"]
+        self.assertEqual(body["messages"][0]["role"], "system")
+        self.assertEqual(body["reasoning_effort"], "low")
+        names = {t["function"]["name"] for t in body["tools"]}
+        self.assertIn("my_accounts", names)
+        self.assertNotIn("customer_summary", names)
+        second = fake.of("gemini")[1]["body"]["messages"]
+        self.assertEqual(second[-1]["role"], "tool")
+        self.assertEqual(second[-1]["tool_call_id"], "call_1")
+        self.assertIn("XX" + self.acc[-4:], second[-1]["content"])
+        self.assertNotIn(self.acc, json.dumps(fake.requests))
+        self.assertNotIn("scrypt", json.dumps(fake.requests))
+        self.assertEqual(fake.of("groq"), [])                           # the first free engine answered
+
+    def test_free_engines_fall_back_in_order(self):
+        self.ai.env["ANTHROPIC_API_KEY"] = "sk-test"
+        self.customer()
+        fake = self.engines(gemini=[429, 429], groq=[503, 503], claude=[text("Claude here.")])
+        r = self.chat("hello")
+        self.assertEqual(r["text"], "Claude here.")
+        self.assertEqual([x["engine"] for x in fake.requests], ["gemini", "gemini", "groq", "groq", "claude"])
+        u = self.ai.usage()
+        self.assertEqual(u["errors"], 0)                                 # the person got an answer
+        self.assertIn("gemini: Gemini API error 429", u["last_errors"][0]["error"])
+        self.assertEqual(u["engines"]["claude"], 1)
+
+    def test_groq_after_gemini_and_rules_after_all(self):
+        self.customer()
+        self.engines(gemini=[429, 429], groq=[oa_text("Groq answer.")])
+        self.assertEqual(self.chat("hi")["text"], "Groq answer.")
+        self.engines(gemini=[500, 500], groq=[500, 500])
+        r = self.chat("what is my balance")
+        self.assertFalse(r.get("llm"))                                   # the rules answered
+        self.assertIn("balance", r["text"].lower())
+        self.assertEqual(self.ai.usage()["errors"], 1)
+
+    def test_bad_tool_arguments_go_back_as_an_error(self):
+        self.customer()
+        fake = self.engines(gemini=[oa_call("my_transactions", raw="{not json"), oa_text("Sorry, again.")])
+        self.chat("my payments")
+        tool_msg = fake.of("gemini")[1]["body"]["messages"][-1]
+        self.assertEqual(tool_msg["role"], "tool")
+        self.assertIn("not valid JSON", tool_msg["content"])
+
+    def test_transfer_card_through_gemini(self):
+        self.bank.add_beneficiary(self.cid, self.other_acc, "Asha")
+        self.customer()
+        self.engines(gemini=[oa_call("prepare_action", {"action": "transfer", "to": "Asha", "amount": 200}),
+                             oa_text("Check the card and type your PIN.")])
+        before = self.bank.get_account(self.cid).balance
+        r = self.chat("send 200 to Asha")
+        self.assertEqual(r["confirm"]["action"], "transfer")
+        self.assertEqual(self.bank.get_account(self.cid).balance, before)
+        self.assertEqual(self.chat_confirm(r["id"], pin=PIN).status_code, 200)
+        self.assertEqual(self.bank.get_account(self.cid).balance, before - 20000)
+
+    def test_free_engines_only_for_visitors_when_the_bank_says_so(self):
+        self.ai.save_settings(self.admin, {"ai_enabled": "1", "ai_customers": "1", "ai_staff": "1", "ai_public": "1",
+                                           "ai_free_private": ""})
+        fake = self.engines(gemini=[oa_text("Public answer.")])
+        self.assertEqual(self.chat("FD rates?")["text"], "Public answer.")   # a visitor: no private data
+        self.customer()
+        r = self.chat("what is my balance")
+        self.assertFalse(r.get("llm"))                                       # a customer: not to a free engine
+        self.assertEqual(len(fake.requests), 1)
+
+    def test_only_one_engine_and_model_names(self):
+        self.ai.env["ANTHROPIC_API_KEY"] = "sk-test"
+        self.ai.save_settings(self.admin, {"ai_enabled": "1", "ai_customers": "1", "ai_staff": "1", "ai_public": "1",
+                                           "ai_free_private": "1", "ai_provider": "groq",
+                                           "ai_model_groq": "openai/gpt-oss-20b"})
+        fake = self.engines(groq=[oa_text("Small model.")])
+        self.chat("hi")
+        self.assertEqual(fake.requests[0]["body"]["model"], "openai/gpt-oss-20b")
+        self.assertEqual(len(fake.requests), 1)
+        with self.assertRaises(Exception):
+            self.ai.save_settings(self.admin, {"ai_model_gemini": "bad model; drop table"})
+
+    def test_free_answers_cost_nothing_and_the_note_names_the_engine(self):
+        self.engines(gemini=[oa_text("Free.")])
+        self.chat("hello")
+        self.assertEqual(self.ai.usage()["cost_usd"], 0)
+        html = self.c.get("/").get_data(as_text=True)
+        self.assertIn("Gemini by Google, free plan", html)
+        self.assertIn("may use them to improve its products", html)
+
+    def test_settings_page_lists_the_engines_without_keys(self):
+        self.as_admin()
+        html = self.c.get("/admin/ai-assistant").get_data(as_text=True)
+        for name in ("Gemini (Google AI Studio, free tier)", "Groq (free plan, open models)", "Claude (Anthropic, paid)",
+                     "GEMINI_API_KEY", "GROQ_API_KEY"):
+            self.assertIn(name, html)
+        self.assertNotIn("gm-test", html)
+        self.assertNotIn("gq-test", html)

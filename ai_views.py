@@ -9,7 +9,7 @@ ai_views.py - the back-office page of the AI assistant (version 1.6, AI update).
 from flask import flash, redirect, request, url_for
 
 import roles
-from ai_assistant import MODELS
+from ai_assistant import MODELS, PROVIDERS
 from core import BankError
 
 PAGE_RULES = [("/admin/ai-assistant", "assistant.train")]
@@ -31,9 +31,10 @@ def register(app, bank, office, h):
         audience = "staff" if request.path.startswith("/admin") else "customer" if "cid" in session else "public"
         try:
             on = ai().ready(audience)
+            engine = ai().engine_name(audience) if on else None
         except Exception:                                # the page must open even if the settings table is busy
-            on = False
-        return {"AI_ON": on, "AI_MODELS": MODELS}
+            on, engine = False, None
+        return {"AI_ON": on, "AI_ENGINE": engine, "AI_MODELS": MODELS, "AI_PROVIDERS": PROVIDERS}
 
     @app.route("/admin/ai-assistant", methods=["GET", "POST"])
     @staff_required()
@@ -49,5 +50,7 @@ def register(app, bank, office, h):
                 except BankError as e:
                     flash(str(e), "error")
             return redirect(url_for("office_ai"))
-        return office_page("ai_assistant.html", s=ai().settings(), key_set=bool(ai().key()), u=ai().usage(30),
-                           may_change=roles.can(me, "settings.manage"))
+        keys = {p: bool(ai().key(p)) for p in PROVIDERS}
+        return office_page("ai_assistant.html", s=ai().settings(), keys=keys, key_set=any(keys.values()),
+                           u=ai().usage(30), may_change=roles.can(me, "settings.manage"),
+                           chain_customer=ai().chain("customer"), chain_public=ai().chain("public"))

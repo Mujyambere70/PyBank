@@ -711,6 +711,23 @@ class Tools:
 # The assistant
 # =====================================================================
 
+PROVIDERS = {
+    # free tiers first: the automatic order tries them before the paid Claude API
+    "gemini": {"label": "Gemini (Google AI Studio, free tier)", "short": "Gemini by Google", "company": "Google", "free": True,
+               "env": "GEMINI_API_KEY", "default_model": "gemini-3.8-flash",
+               "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+               "key_page": "aistudio.google.com"},
+    "groq": {"label": "Groq (free plan, open models)", "short": "an open model on Groq", "company": "Groq", "free": True,
+             "env": "GROQ_API_KEY", "default_model": "openai/gpt-oss-120b",
+             "url": "https://api.groq.com/openai/v1/chat/completions", "key_page": "console.groq.com"},
+    "claude": {"label": "Claude (Anthropic, paid)", "short": "Claude by Anthropic", "company": "Anthropic", "free": False,
+               "env": "ANTHROPIC_API_KEY", "default_model": DEFAULT_MODEL, "url": API_URL,
+               "key_page": "platform.claude.com"},
+}
+AUTO_ORDER = ["gemini", "groq", "claude"]
+MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{2,80}$")
+
+
 class AIAssistant:
     def __init__(self, bank, office=None, bot=None, http=None, env=None):
         self.bank, self.office, self.bot = bank, office, bot
@@ -719,22 +736,33 @@ class AIAssistant:
 
     # ---------- settings
 
-    def key(self):
-        return (self.env.get("ANTHROPIC_API_KEY") or "").strip()
+    def key(self, provider="claude"):
+        return (self.env.get(PROVIDERS[provider]["env"]) or "").strip()
 
     def settings(self):
         s = self.bank.settings()
         model = s.get("ai_model") or self.env.get("ASSISTANT_MODEL") or DEFAULT_MODEL
+        provider = s.get("ai_provider") or "auto"
         return {"enabled": s.get("ai_enabled", "1") == "1", "model": model if model in MODELS else DEFAULT_MODEL,
+                "provider": provider if provider in PROVIDERS or provider == "auto" else "auto",
+                "models": {p: (s.get(f"ai_model_{p}") or PROVIDERS[p]["default_model"]) for p in ("gemini", "groq")},
+                "free_private": s.get("ai_free_private", "1") == "1",
                 "customer": s.get("ai_customers", "1") == "1", "staff": s.get("ai_staff", "1") == "1",
                 "public": s.get("ai_public", "1") == "1",
                 "limits": {k: int(s.get(f"ai_limit_{k}", v) or v) for k, v in DEFAULT_LIMITS.items()}}
 
     def save_settings(self, staff, form):
         model = form.get("ai_model") if form.get("ai_model") in MODELS else DEFAULT_MODEL
-        vals = {"ai_enabled": "1" if form.get("ai_enabled") else "0", "ai_model": model,
+        provider = form.get("ai_provider") if form.get("ai_provider") in list(PROVIDERS) + ["auto"] else "auto"
+        vals = {"ai_enabled": "1" if form.get("ai_enabled") else "0", "ai_model": model, "ai_provider": provider,
+                "ai_free_private": "1" if form.get("ai_free_private") else "0",
                 "ai_customers": "1" if form.get("ai_customers") else "0", "ai_staff": "1" if form.get("ai_staff") else "0",
                 "ai_public": "1" if form.get("ai_public") else "0"}
+        for p in ("gemini", "groq"):
+            m = (form.get(f"ai_model_{p}") or PROVIDERS[p]["default_model"]).strip()
+            if not MODEL_RE.match(m):
+                raise BankError("A model name has only letters, digits and . _ : / - (copy it from the provider's page).")
+            vals[f"ai_model_{p}"] = m
         for k, v in DEFAULT_LIMITS.items():
             try:
                 n = int(form.get(f"ai_limit_{k}") or v)
@@ -750,12 +778,25 @@ class AIAssistant:
                 else:
                     conn.execute("INSERT INTO settings (key, value) VALUES (?, ?)", (k, v))
             conn.execute("INSERT INTO audit_log (staff_id, action, target, details, at) VALUES (?, ?, ?, ?, ?)",
-                         (staff["staff_id"], "AI assistant settings", model,
+                         (staff["staff_id"], "AI assistant settings", provider,
                           ", ".join(f"{k}={v}" for k, v in vals.items()), now()))
+
+    def chain(self, audience):
+        """The engines to try, in order, for this kind of user: only those with a key."""
+        s = self.settings()
+        order = AUTO_ORDER if s["provider"] == "auto" else [s["provider"]]
+        out = [p for p in order if self.key(p)]
+        if audience != "public" and not s["free_private"]:
+            out = [p for p in out if not PROVIDERS[p]["free"]]      # free services may use the data: not for private data
+        return out
 
     def ready(self, audience):
         s = self.settings()
-        return bool(self.key()) and s["enabled"] and s[audience]
+        return s["enabled"] and s[audience] and bool(self.chain(audience))
+
+    def engine_name(self, audience):
+        c = self.chain(audience)
+        return PROVIDERS[c[0]] if c else None
 
     def used_today(self, who):
         with self.bank._connect() as conn:
@@ -765,7 +806,7 @@ class AIAssistant:
     # ---------- the question
 
     def answer(self, who, text, audience, customer=None, staff=None, can=None, account=None, docs=(), lang="en"):
-        """Claude's answer as a chat reply, or None when the rule-based assistant should answer."""
+        """The AI answer as a chat reply, or None when the rule-based assistant should answer."""
         if not self.ready(audience):
             return None
         limit = self.settings()["limits"][audience]
@@ -773,88 +814,166 @@ class AIAssistant:
             return None
         ctx = {"audience": audience, "customer": customer, "staff": staff, "can": can, "account": account,
                "docs": docs, "lang": lang}
-        tools = Tools(self, ctx)
-        started, usage, rounds = clock(), {"in": 0, "out": 0, "cache": 0}, 0
-        model = self.settings()["model"]
-        messages = self._history(who, text)
-        specs = [f.spec for f in tools.available()]
-        if specs:
-            specs[-1] = dict(specs[-1], cache_control={"type": "ephemeral"})
-        system = [{"type": "text", "text": self._system(ctx), "cache_control": {"type": "ephemeral"}}]
-        final, error = None, ""
+        started = clock()
         deadline = started + BUDGET
-        try:
-            while True:
-                if deadline - clock() < 4:
-                    raise AIError("The answer took too long.")
-                rounds += 1
-                body = {"model": model, "max_tokens": MAX_TOKENS, "system": system, "messages": messages,
-                        "output_config": {"effort": EFFORT.get(model, "medium")}}
-                if specs:
-                    body["tools"] = specs
-                data = self._call(body, max(3, min(TIMEOUT, deadline - clock())))
-                u = data.get("usage") or {}
-                usage["in"] += int(u.get("input_tokens") or 0)
-                usage["out"] += int(u.get("output_tokens") or 0)
-                usage["cache"] += int(u.get("cache_read_input_tokens") or 0)
-                content = data.get("content") or []
-                stop = data.get("stop_reason")
-                if stop == "tool_use" and rounds <= MAX_ROUNDS:
-                    messages.append({"role": "assistant", "content": content})
-                    results = []
-                    for block in content:
-                        if block.get("type") != "tool_use":
-                            continue
-                        try:
-                            out = tools.run(block.get("name"), block.get("input") or {})
-                            results.append({"type": "tool_result", "tool_use_id": block["id"],
-                                            "content": json.dumps(out, ensure_ascii=False, default=str)[:24000]})
-                        except AIError as e:
-                            results.append({"type": "tool_result", "tool_use_id": block["id"], "content": str(e),
-                                            "is_error": True})
-                    messages.append({"role": "user", "content": results})
-                    continue
-                final = "\n".join(b.get("text", "") for b in content if b.get("type") == "text").strip()
-                if stop == "refusal":
-                    final = final or "Sorry, I can't help with that request. Please ask me about PyBank or banking."
-                elif stop == "max_tokens":
-                    final = (final + "\n…").strip()
-                elif stop == "tool_use":                    # too many rounds
-                    final = final or "This question needs more steps than I can do at once. Please ask it in smaller parts."
+        errors, final, tools, used, model, usage, rounds = [], None, None, [], "", {"in": 0, "out": 0, "cache": 0}, 0
+        for provider in self.chain(audience):
+            tools = Tools(self, ctx)                       # a fresh card and tool list for every engine
+            model = self.settings()["model"] if provider == "claude" else self.settings()["models"][provider]
+            usage, rounds = {"in": 0, "out": 0, "cache": 0}, 0
+            try:
+                if provider == "claude":
+                    final, rounds = self._loop_claude(model, who, text, ctx, tools, usage, deadline)
+                else:
+                    final, rounds = self._loop_openai(provider, model, who, text, ctx, tools, usage, deadline)
+            except AIError as e:
+                errors.append(f"{provider}: {str(e)[:200]}")
+                final = None
+            used += tools.used
+            if final:
+                model = model if provider == "claude" else f"{provider}:{model}"
                 break
-        except AIError as e:
-            error = str(e)[:300]
+            if deadline - clock() < 6:                     # no time left for the next engine
+                break
         ms = int((clock() - started) * 1000)
-        self._log(who, audience, model, usage, rounds, tools.used, error, ms)
-        if error or not final:
+        self._log(who, audience, model, usage, rounds, used, "; ".join(errors)[:300], ms, ok=bool(final))
+        if not final:
             return None
         links = self._links(final)
         out = {"text": final, "links": links, "items": [], "kind": "action" if tools.card else "ai",
                "suggestions": [], "confirm": tools.card["confirm"] if tools.card else None, "llm": True,
-               "question": text}
+               "question": text, "engine": model}
         if tools.card:
             out["text"] = final + "\n\n" + tools.card["text"]
             out["items"] = tools.card["items"]
         return out
 
+    def _tool_output(self, tools, name, args):
+        try:
+            return json.dumps(tools.run(name, args or {}), ensure_ascii=False, default=str)[:24000], False
+        except AIError as e:
+            return str(e), True
+
+    # ---------- Claude (Anthropic Messages API)
+
+    def _loop_claude(self, model, who, text, ctx, tools, usage, deadline):
+        messages = self._history(who, text)
+        specs = [f.spec for f in tools.available()]
+        if specs:
+            specs[-1] = dict(specs[-1], cache_control={"type": "ephemeral"})
+        system = [{"type": "text", "text": self._system(ctx), "cache_control": {"type": "ephemeral"}}]
+        rounds = 0
+        while True:
+            if deadline - clock() < 4:
+                raise AIError("The answer took too long.")
+            rounds += 1
+            body = {"model": model, "max_tokens": MAX_TOKENS, "system": system, "messages": messages,
+                    "output_config": {"effort": EFFORT.get(model, "medium")}}
+            if specs:
+                body["tools"] = specs
+            data = self._call(body, max(3, min(TIMEOUT, deadline - clock())))
+            u = data.get("usage") or {}
+            usage["in"] += int(u.get("input_tokens") or 0)
+            usage["out"] += int(u.get("output_tokens") or 0)
+            usage["cache"] += int(u.get("cache_read_input_tokens") or 0)
+            content = data.get("content") or []
+            stop = data.get("stop_reason")
+            if stop == "tool_use" and rounds <= MAX_ROUNDS:
+                messages.append({"role": "assistant", "content": content})
+                results = []
+                for block in content:
+                    if block.get("type") != "tool_use":
+                        continue
+                    out, bad = self._tool_output(tools, block.get("name"), block.get("input"))
+                    r = {"type": "tool_result", "tool_use_id": block["id"], "content": out}
+                    if bad:
+                        r["is_error"] = True
+                    results.append(r)
+                messages.append({"role": "user", "content": results})
+                continue
+            final = "\n".join(b.get("text", "") for b in content if b.get("type") == "text").strip()
+            if stop == "refusal":
+                final = final or "Sorry, I can't help with that request. Please ask me about PyBank or banking."
+            elif stop == "max_tokens":
+                final = (final + "\n…").strip()
+            elif stop == "tool_use":                        # too many rounds
+                final = final or "This question needs more steps than I can do at once. Please ask it in smaller parts."
+            return final, rounds
+
     def _call(self, body, timeout=TIMEOUT):
-        headers = {"content-type": "application/json", "x-api-key": self.key(), "anthropic-version": API_VERSION}
+        headers = {"content-type": "application/json", "x-api-key": self.key("claude"), "anthropic-version": API_VERSION}
+        return self._post(API_URL, headers, body, timeout, "Claude")
+
+    def _post(self, url, headers, body, timeout, name):
         for attempt in (1, 2):
             try:
-                status, data = self.http(API_URL, headers, body, timeout=timeout)
-            except Exception as e:                           # network trouble: one more try, then fall back
+                status, data = self.http(url, headers, body, timeout=timeout)
+            except Exception as e:                           # network trouble: one more try, then the next engine
                 if attempt == 2:
-                    raise AIError(f"Claude could not be reached: {type(e).__name__}")
+                    raise AIError(f"{name} could not be reached: {type(e).__name__}")
                 sleep(0.5)
                 continue
             if status == 200:
                 return data
-            msg = ((data or {}).get("error") or {}).get("message", "") if isinstance(data, dict) else ""
+            err = (data or {}).get("error") if isinstance(data, dict) else None
+            if isinstance(err, list):                         # Gemini sometimes sends a list
+                err = err[0] if err else {}
+            msg = err.get("message", "") if isinstance(err, dict) else str(err or "")
             if status in (429, 500, 502, 503, 529) and attempt == 1:
                 sleep(1.0)
                 continue
-            raise AIError(f"Claude API error {status}: {msg}"[:300])
-        raise AIError("Claude API did not answer.")
+            raise AIError(f"{name} API error {status}: {msg}"[:300])
+        raise AIError(f"{name} API did not answer.")
+
+    # ---------- Gemini and Groq (the OpenAI-compatible chat format)
+
+    def _loop_openai(self, provider, model, who, text, ctx, tools, usage, deadline):
+        conf = PROVIDERS[provider]
+        messages = [{"role": "system", "content": self._system(ctx)}] + self._history(who, text)
+        specs = [{"type": "function", "function": {"name": f.spec["name"], "description": f.spec["description"],
+                                                   "parameters": f.spec["input_schema"]}} for f in tools.available()]
+        headers = {"content-type": "application/json", "authorization": "Bearer " + self.key(provider)}
+        rounds = 0
+        while True:
+            if deadline - clock() < 4:
+                raise AIError("The answer took too long.")
+            rounds += 1
+            body = {"model": model, "messages": messages, "max_tokens": 2 * MAX_TOKENS, "reasoning_effort": "low"}
+            if specs:
+                body["tools"] = specs
+            data = self._post(conf["url"], headers, body, max(3, min(TIMEOUT, deadline - clock())),
+                              provider.capitalize())
+            u = data.get("usage") or {}
+            usage["in"] += int(u.get("prompt_tokens") or 0)
+            usage["out"] += int(u.get("completion_tokens") or 0)
+            choices = data.get("choices") or []
+            if not choices:
+                raise AIError("The answer was empty.")
+            msg = choices[0].get("message") or {}
+            finish = choices[0].get("finish_reason")
+            calls = msg.get("tool_calls") or []
+            # Gemini can say "stop" although it asks for tools, so the tool calls themselves decide
+            if calls and rounds <= MAX_ROUNDS:
+                messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
+                for call in calls:
+                    fn = call.get("function") or {}
+                    try:
+                        args = json.loads(fn.get("arguments") or "{}")
+                        if not isinstance(args, dict):
+                            raise ValueError
+                        out, _bad = self._tool_output(tools, fn.get("name"), args)
+                    except ValueError:
+                        out = "The arguments were not valid JSON. Send them again as a JSON object."
+                    messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": out})
+                continue
+            final = (msg.get("content") or "").strip()
+            if calls:                                       # too many rounds
+                final = final or "This question needs more steps than I can do at once. Please ask it in smaller parts."
+            elif finish == "length":
+                final = (final + "\n…").strip()
+            elif finish == "content_filter":
+                final = final or "Sorry, I can't help with that request. Please ask me about PyBank or banking."
+            return final, rounds
 
     # ---------- the conversation Claude sees
 
@@ -1109,12 +1228,13 @@ class AIAssistant:
 
     # ---------- usage for the back office
 
-    def _log(self, who, audience, model, usage, rounds, tools, error, ms):
+    def _log(self, who, audience, model, usage, rounds, tools, error, ms, ok=None):
+        ok = (not error) if ok is None else ok              # an answer after a fall-back is ok, the error stays as a note
         with self.bank._connect() as conn:
             conn.execute("INSERT INTO ai_usage (who, audience, model, input_tokens, output_tokens, cache_read, rounds, "
                          "tools, ok, error, ms, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                          (who, audience, model, usage["in"], usage["out"], usage["cache"], rounds,
-                          ",".join(tools)[:500], 0 if error else 1, error, ms, now()))
+                          ",".join(tools)[:500], 1 if ok else 0, error, ms, now()))
 
     def usage(self, days=30):
         since = (date.today() - timedelta(days=days - 1)).isoformat()
@@ -1123,7 +1243,7 @@ class AIAssistant:
             rows = [dict(r) for r in conn.execute("SELECT * FROM ai_usage WHERE at >= ? ORDER BY id DESC", (since,))]
         cost = 0.0
         for r in rows:
-            _l, pin, pout = MODELS.get(r["model"], MODELS[DEFAULT_MODEL])
+            _l, pin, pout = MODELS.get(r["model"], ("free", 0.0, 0.0))     # Gemini and Groq free tiers cost nothing
             cost += (r["input_tokens"] * pin + r["output_tokens"] * pout) / 1_000_000
         tools = {}
         for r in rows:
@@ -1136,4 +1256,6 @@ class AIAssistant:
                 "cache_read": sum(r["cache_read"] for r in rows),
                 "avg_seconds": round(sum(r["ms"] for r in rows) / len(rows) / 1000, 1) if rows else 0,
                 "cost_usd": round(cost, 2), "tools": sorted(tools.items(), key=lambda x: -x[1])[:12],
-                "last_errors": [r for r in rows if not r["ok"]][:5], "days": days}
+                "last_errors": [r for r in rows if r["error"]][:5], "days": days,
+                "engines": {e: sum(1 for r in rows if r["ok"] and ((r["model"].split(":")[0] if ":" in r["model"]
+                                                                     else "claude") == e)) for e in PROVIDERS}}
